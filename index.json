@@ -1,0 +1,91 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Coding Wolf DSH Plugins",
+    "zh": "coding wolf 的 DSH 插件"
+  },
+  "description": {
+    "en": "DeepSeek Harness plugins by githuBlijingai.",
+    "zh": "githuBlijingai 的 DeepSeek Harness 插件索引。"
+  },
+  "metadata": {
+    "categories": {
+      "remote": {
+        "title": {
+          "en": "Remote & Automation",
+          "zh": "远端与自动化"
+        }
+      }
+    },
+    "labels": {
+      "ssh": {
+        "title": {
+          "en": "SSH",
+          "zh": "SSH"
+        }
+      },
+      "tmux": {
+        "title": {
+          "en": "tmux",
+          "zh": "tmux"
+        }
+      },
+      "cli-orchestration": {
+        "title": {
+          "en": "CLI orchestration",
+          "zh": "CLI 编排"
+        }
+      }
+    },
+    "sortKeys": {}
+  },
+  "plugins": [
+    {
+      "name": "dsh-ssh-cli",
+      "title": {
+        "en": "SSH CLI",
+        "zh": "SSH 远端 CLI"
+      },
+      "description": {
+        "en": "Orchestrate multiple remote vendor CLIs over SSH from DeepSeek Harness with independent targets and persistent tmux sessions.",
+        "zh": "在 DeepSeek Harness 中通过 SSH 编排多个远端第三方 CLI，支持独立目标和 tmux 断线保活。"
+      },
+      "icon": "icon.svg",
+      "author": "coding wolf (githuBlijingai)",
+      "homepage": "https://github.com/githuBlijingai/dsh-SSH-CLI#readme",
+      "repository": {
+        "url": "https://github.com/githuBlijingai/dsh-SSH-CLI"
+      },
+      "metadata": {
+        "category": "remote",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "ssh",
+          "tmux",
+          "cli-orchestration"
+        ],
+        "labels": [
+          "ssh",
+          "tmux",
+          "cli-orchestration"
+        ],
+        "sortKeys": {}
+      },
+      "versions": [
+        {
+          "version": "1.2.0",
+          "publishTimestamp": 1798449622,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/githuBlijingai/dsh-SSH-CLI",
+            "commit": "d4c720eff683d0d02935052e02371acbca12ded2"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}

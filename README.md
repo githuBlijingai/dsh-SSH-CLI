@@ -8,6 +8,16 @@
 
 ## 安装
 
+### 通过 DSH Discover 索引安装
+
+在 DSH 的 **Plugins → 实验性插件** 中开启 **Custom plugin indexes**，再到 **Discover → Add index source** 添加：
+
+```text
+https://raw.githubusercontent.com/githuBlijingai/dsh-SSH-CLI/main/index.json
+```
+
+索引当前使用固定 GitHub 提交安装，不需要先发布 npm。
+
 ### 从 GitHub 源码安装
 
 ```powershell
