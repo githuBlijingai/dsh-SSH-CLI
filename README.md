@@ -16,7 +16,7 @@
 https://raw.githubusercontent.com/githuBlijingai/dsh-SSH-CLI/main/index.json
 ```
 
-索引当前使用固定 GitHub 提交安装，不需要先发布 npm。
+索引当前使用 npm 源安装（`dsh-ssh-cli@1.2.0`）。
 
 ### 从 GitHub 源码安装
 

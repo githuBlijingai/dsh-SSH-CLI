@@ -75,11 +75,9 @@
       "versions": [
         {
           "version": "1.2.0",
-          "publishTimestamp": 1798449622,
+          "publishTimestamp": 1798452448,
           "source": {
-            "type": "git",
-            "url": "https://github.com/githuBlijingai/dsh-SSH-CLI",
-            "commit": "d4c720eff683d0d02935052e02371acbca12ded2"
+            "type": "npm"
           },
           "engines": {
             "dsh": "^0.4.0-rc.1"

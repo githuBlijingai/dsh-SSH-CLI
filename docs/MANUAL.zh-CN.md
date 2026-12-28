@@ -116,7 +116,7 @@ DSH 中断并重启后，重新调用 `start` 或 `send` 会接回原 tmux 任�
 https://raw.githubusercontent.com/githuBlijingai/dsh-SSH-CLI/main/index.json
 ```
 
-索引使用固定 GitHub 提交安装；npm 包名已公开为 `dsh-ssh-cli`，npm 发布可用后也可直接通过包名安装。
+索引使用 npm 源安装（`dsh-ssh-cli@1.2.0`）；也可直接通过包名 `npm install dsh-ssh-cli` 安装。
 
 ### 4.3 从 GitHub 源码安装
 
