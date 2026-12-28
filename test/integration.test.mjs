@@ -4,6 +4,13 @@ import { normalizeConfig, prepareTarget, validateTargetId } from '../lib/config.
 import { OutputBuffer } from '../lib/output.js';
 import { createRemoteService } from '../lib/remote.js';
 import {
+  NO_TMUX_MARKER,
+  buildTmuxAttachCommand,
+  buildTmuxTerminateCommand,
+  shellQuote,
+  tmuxSessionName,
+} from '../lib/tmux.js';
+import {
   HOST_KEY_KEY,
   PASSWORD_KEY,
   RemoteCliService,
@@ -71,18 +78,36 @@ test('ANSI cleaning is incremental and keeps cursor reads independent', () => {
   assert.equal(buffer.latest(4), 'next');
 });
 
+test('tmux persistence commands use stable session names and quote launch commands', () => {
+  assert.equal(tmuxSessionName('codex'), 'dsh-ssh-cli-codex');
+  assert.equal(shellQuote("a'b"), "'a'\\''b'");
+  const attach = buildTmuxAttachCommand('codex', "claude --model 'x'");
+  assert.match(attach, /^# __DSH_SSH_CLI_TMUX__:codex/);
+  assert.match(attach, /SESSION='dsh-ssh-cli-codex'/);
+  assert.match(attach, /tmux has-session -t "\$SESSION"/);
+  assert.match(attach, /PIPE_CMD="cat >> \\"\$LOG\\""/);
+  assert.match(attach, /tail -c 65536 "\$LOG"/);
+  assert.match(attach, /tmux send-keys -t "\$SESSION" -l -- /);
+  assert.match(attach, /; exit'/);
+  assert.match(attach, /exec tmux attach-session -t "\$SESSION"/);
+  assert.ok(attach.includes(NO_TMUX_MARKER));
+  const terminate = buildTmuxTerminateCommand('codex');
+  assert.match(terminate, /^# __DSH_SSH_CLI_TMUX_TERMINATE__:codex/);
+  assert.match(terminate, /tmux kill-session -t "\$SESSION"/);
+});
+
 test('target validation and legacy single-target config normalization', () => {
   assert.throws(() => prepareTarget({ id: 'Codex', host: '127.0.0.1', port: 22, username: 'root', launchCommand: 'cli' }), /目标 ID/);
   assert.throws(() => prepareTarget({ id: 'codex', host: 'ssh://1.2.3.4', port: 22, username: 'root', launchCommand: 'cli' }), /主机格式/);
   assert.throws(() => prepareTarget({ id: 'codex', host: '[::1]', port: 70000, username: 'root', launchCommand: 'cli' }), /端口/);
   assert.deepEqual(
     prepareTarget({ id: 'codex', host: '[::1]', port: '2222', username: ' root ', launchCommand: ' cli --flag ' }),
-    { id: 'codex', host: '::1', port: 2222, username: 'root', launchCommand: 'cli --flag' },
+    { id: 'codex', host: '::1', port: 2222, username: 'root', launchCommand: 'cli --flag', persistent: true },
   );
   assert.equal(validateTargetId('codex-review'), 'codex-review');
   assert.deepEqual(
     normalizeConfig({ host: 'legacy.example', port: 2222, username: 'ubuntu', launchCommand: 'vendor-cli' }).targets,
-    [{ id: 'default', host: 'legacy.example', port: 2222, username: 'ubuntu', launchCommand: 'vendor-cli' }],
+    [{ id: 'default', host: 'legacy.example', port: 2222, username: 'ubuntu', launchCommand: 'vendor-cli', persistent: true }],
   );
   assert.deepEqual(normalizeConfig({ host: '', port: 22, username: 'root', launchCommand: '' }).targets, []);
 });
@@ -112,7 +137,7 @@ test('settings RPC bridge exposes the multi-target Host operations through DSH S
   assert.equal(descriptor.value.version, 1);
   assert.deepEqual(
     descriptor.value.methods.map(method => method.method),
-    ['list', 'save', 'delete', 'start', 'stop', 'send', 'interrupt', 'forgetHostKey'],
+    ['list', 'save', 'delete', 'start', 'stop', 'terminate', 'send', 'interrupt', 'forgetHostKey'],
   );
   assert.ok(descriptor.value.methods.every(method => method.invocation.kind === 'direct'));
   assert.deepEqual(await remote.list(), [{ id: 'codex', configured: false }]);
@@ -147,9 +172,10 @@ test('legacy single-target credentials are read and migrated when the target is 
     username: 'deploy',
     password: '',
     launchCommand: 'vendor --new',
+    persistent: false,
   });
   assert.deepEqual(initial.entry.config.targets, [{
-    id: 'default', host: 'new.example', port: 2222, username: 'deploy', launchCommand: 'vendor --new',
+    id: 'default', host: 'new.example', port: 2222, username: 'deploy', launchCommand: 'vendor --new', persistent: false,
   }]);
   assert.equal('host' in initial.entry.config, false);
   assert.equal(credentials.records.has(passwordRecordKey('default')), false);
@@ -188,10 +214,10 @@ test('multiple targets keep independent credentials, host keys, sessions, and ou
     /请填写 SSH 密码/,
   );
   await setup.saveTarget({
-    id: 'codex', host: '127.0.0.1', port: portA, username: codexUser, password: codexPassword, launchCommand: 'fake-cli --codex',
+    id: 'codex', host: '127.0.0.1', port: portA, username: codexUser, password: codexPassword, launchCommand: 'fake-cli --codex', persistent: false,
   });
   await setup.saveTarget({
-    id: 'claude', host: '127.0.0.1', port: portB, username: claudeUser, password: claudePassword, launchCommand: 'fake-cli --claude',
+    id: 'claude', host: '127.0.0.1', port: portB, username: claudeUser, password: claudePassword, launchCommand: 'fake-cli --claude', persistent: false,
   });
   setup.dispose();
 
@@ -279,4 +305,94 @@ test('multiple targets keep independent credentials, host keys, sessions, and ou
   assert.deepEqual(initial.entry.config.targets, []);
   assert.equal(credentials.records.has(passwordRecordKey('claude')), false);
   assert.equal(credentials.records.has(hostKeyRecordKey('claude')), false);
+});
+
+test('persistent tmux targets survive detach, recover output, and terminate cleanly', async t => {
+  const server = new FakeSshServer();
+  const port = await server.listen(0);
+  t.after(() => server.close());
+  const credentials = new MemoryCredentials();
+  const initial = makeContext(credentials, EMPTY_CONFIG);
+  const setup = new RemoteCliService(initial.ctx, EMPTY_CONFIG);
+  await setup.saveTarget({
+    id: 'codex',
+    host: '127.0.0.1',
+    port,
+    username: 'tester',
+    password: 'test-secret',
+    launchCommand: 'fake-cli --codex',
+    persistent: true,
+  });
+  setup.dispose();
+  const service = new RemoteCliService(initial.ctx, initial.entry.config);
+  const tool = makeTools(service)[0];
+  t.after(() => service.dispose());
+
+  const started = await tool.execute({ action: 'start', target: 'codex' }, EXEC);
+  assert.equal(started.persistent, true);
+  assert.equal(started.state, 'connected');
+  assert.match(started.newOutput, /fake-cli ready/);
+  assert.equal(server.persistentSessions.size, 1);
+
+  const slow = await tool.execute({
+    action: 'send', target: 'codex', text: 'slow', wait_ms: 200, idle_ms: 150,
+  }, EXEC);
+  assert.match(slow.newOutput, /slow-start/);
+  assert.doesNotMatch(slow.newOutput, /slow-end/);
+  const detached = await tool.execute({ action: 'stop', target: 'codex' }, EXEC);
+  assert.equal(detached.state, 'disconnected');
+  assert.match(detached.note, /persistent remote task may still be running/i);
+  assert.equal(server.persistentSessions.size, 1);
+
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  const reattached = await tool.execute({ action: 'start', target: 'codex' }, EXEC);
+  assert.equal(reattached.state, 'connected');
+  assert.equal(reattached.id, 'codex');
+  assert.match(reattached.newOutput, /slow-middle/);
+  assert.match(reattached.newOutput, /slow-end/);
+  assert.match(reattached.newOutput, /fake-cli ready/);
+  const afterReattach = await tool.execute({ action: 'send', target: 'codex', text: 'after-reattach' }, EXEC);
+  assert.match(afterReattach.newOutput, /echo: after-reattach/);
+
+  const terminated = await tool.execute({ action: 'terminate', target: 'codex' }, EXEC);
+  assert.equal(terminated.state, 'disconnected');
+  assert.match(terminated.note, /remote task was terminated/i);
+  assert.equal(server.persistentSessions.size, 0);
+
+  const fresh = await tool.execute({ action: 'start', target: 'codex' }, EXEC);
+  assert.equal(fresh.state, 'connected');
+  assert.match(fresh.newOutput, /fake-cli ready/);
+  assert.doesNotMatch(fresh.newOutput, /slow-end/);
+  await tool.execute({ action: 'terminate', target: 'codex' }, EXEC);
+  await service.deleteTarget('codex');
+  assert.deepEqual(initial.entry.config.targets, []);
+});
+
+test('persistent target reports a missing tmux installation clearly', async t => {
+  const server = new FakeSshServer({ tmuxAvailable: false });
+  const port = await server.listen(0);
+  t.after(() => server.close());
+  const credentials = new MemoryCredentials();
+  const initial = makeContext(credentials, EMPTY_CONFIG);
+  const setup = new RemoteCliService(initial.ctx, EMPTY_CONFIG);
+  await setup.saveTarget({
+    id: 'codex',
+    host: '127.0.0.1',
+    port,
+    username: 'tester',
+    password: 'test-secret',
+    launchCommand: 'fake-cli --codex',
+    persistent: true,
+  });
+  setup.dispose();
+  const service = new RemoteCliService(initial.ctx, initial.entry.config);
+  const tool = makeTools(service)[0];
+  t.after(() => service.dispose());
+  await assert.rejects(
+    () => tool.execute({ action: 'start', target: 'codex' }, EXEC),
+    /未安装 tmux/,
+  );
+  assert.equal(service.sessionFor('codex').state, 'error');
+  await service.deleteTarget('codex');
+  assert.deepEqual(initial.entry.config.targets, []);
 });

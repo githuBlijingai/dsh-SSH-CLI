@@ -40,16 +40,20 @@ window.__ModuleLoader__.load({
       deleteTarget: 'Delete target',
       deleting: 'Deleting…',
       cancel: 'Cancel',
-      deleteConfirm: 'Delete target "{id}", its saved password, pinned host key, and active remote session?',
+      deleteConfirm: 'Delete target "{id}", its saved password, pinned host key, and remote session? A persistent remote task will also be terminated if reachable.',
       discardConfirm: 'Discard unsaved changes to the current target?',
       securityHint: 'Each target has its own password record, pinned SSH host-key fingerprint, and remote session. Passwords are kept in the DSH credential store and are never shown again.',
       dirtyHint: 'You have unsaved changes. Start uses the saved configuration, so save before starting.',
       fingerprintLabel: 'Pinned host key',
+      persistentLabel: 'Keep running after DSH disconnect (tmux)',
+      persistentHint: 'Runs the launch command inside a remote tmux session. DSH restarts, plugin reloads, and network drops only detach; Start reattaches to the same task. Requires tmux on the remote host. Changing the launch command or turning this off does not stop an existing remote task; use Terminate remote task first.',
       resetHostKey: 'Reset host key',
       resetHostKeyConfirm: 'Forget the pinned SSH host-key fingerprint for this target? The next connection will trust and pin the key it sees.',
       savedNotice: 'Configuration saved.',
-      startedNotice: 'Remote CLI started.',
+      startedNotice: 'Remote session ready.',
       stoppedNotice: 'Disconnected from the remote CLI.',
+      detachedNotice: 'Detached. The remote task keeps running and can be reattached by starting this target.',
+      terminatedNotice: 'Remote task terminated.',
       deletedNotice: 'Target deleted.',
       keyResetNotice: 'Host key fingerprint cleared. The next connection will trust and pin the new key.',
       sessionTitle: 'Remote session',
@@ -59,6 +63,10 @@ window.__ModuleLoader__.load({
       start: 'Start',
       stop: 'Disconnect',
       stopping: 'Disconnecting…',
+      terminate: 'Terminate remote task',
+      terminating: 'Terminating…',
+      terminateConfirm: 'Terminate the remote tmux task for target "{id}"? The running CLI will be stopped.',
+      disconnectedHint: 'The session is detached. A persistent remote task may still be running; Start will reattach to it.',
       sendPlaceholder: 'Type input for this remote CLI…',
       send: 'Send',
       enterLabel: 'Append Enter',
@@ -87,6 +95,7 @@ window.__ModuleLoader__.load({
       errCancelled: 'The operation was cancelled.',
       errTransport: 'Could not reach the DSH host service. Make sure the plugin is still enabled.',
       errPluginUnloaded: 'The plugin was unloaded.',
+      errNoTmux: 'tmux is not installed on the remote host. Install tmux, or turn off “Keep running after DSH disconnect” for this target.',
       errGeneric: 'Operation failed.',
     };
 
@@ -125,16 +134,20 @@ window.__ModuleLoader__.load({
       deleteTarget: '删除目标',
       deleting: '删除中…',
       cancel: '取消',
-      deleteConfirm: '要删除目标「{id}」及其已保存的密码、固定主机密钥和当前远端会话吗？',
+      deleteConfirm: '要删除目标「{id}」及其已保存的密码、固定主机密钥和远端会话吗？如果主机可达，也会终止该目标的持久远端任务。',
       discardConfirm: '要放弃当前目标未保存的修改吗？',
       securityHint: '每个目标都有独立的密码记录、固定的 SSH 主机密钥指纹和远端会话。密码保存在 DSH 凭据库中，之后不会回显。',
       dirtyHint: '有未保存的修改。启动使用的是已保存配置，请先保存。',
       fingerprintLabel: '已固定的主机密钥',
+      persistentLabel: '断线保活（使用远端 tmux）',
+      persistentHint: '启动命令运行在远端 tmux 会话中。DSH 重启、插件重载或网络中断只会断开连接；再次启动会接回同一个任务。要求远端主机已安装 tmux。修改启动命令或关闭此选项不会终止已在运行的远端任务，请先点击「终止远端任务」。',
       resetHostKey: '重置主机密钥',
       resetHostKeyConfirm: '要忘记当前目标已固定的 SSH 主机密钥指纹吗？下次连接会信任并固定届时看到的密钥。',
       savedNotice: '配置已保存。',
-      startedNotice: '远端 CLI 已启动。',
+      startedNotice: '远端会话已就绪。',
       stoppedNotice: '已断开远端 CLI。',
+      detachedNotice: '已断开连接，远端任务继续运行；再次启动该目标即可接回。',
+      terminatedNotice: '远端任务已终止。',
       deletedNotice: '目标已删除。',
       keyResetNotice: '主机密钥指纹已清除，下次连接会信任并固定新密钥。',
       sessionTitle: '远端会话',
@@ -144,6 +157,10 @@ window.__ModuleLoader__.load({
       start: '启动',
       stop: '断开',
       stopping: '断开中…',
+      terminate: '终止远端任务',
+      terminating: '终止中…',
+      terminateConfirm: '要终止目标「{id}」的远端 tmux 任务吗？正在运行的 CLI 会被停止。',
+      disconnectedHint: '当前仅断开连接；持久远端任务可能仍在运行，点击启动会重新接回。',
       sendPlaceholder: '向该远端 CLI 输入内容…',
       send: '发送',
       enterLabel: '追加回车',
@@ -172,6 +189,7 @@ window.__ModuleLoader__.load({
       errCancelled: '操作已取消。',
       errTransport: '无法连接 DSH 主机服务，请确认插件仍处于启用状态。',
       errPluginUnloaded: '插件已卸载。',
+      errNoTmux: '远端未安装 tmux，无法启用断线保活。请在目标主机安装 tmux，或关闭该目标的「断线保活」后重试。',
       errGeneric: '操作失败。',
     };
 
@@ -341,6 +359,7 @@ window.__ModuleLoader__.load({
       [/配置了多个目标，请指定 target/, 'errTargetMulti'],
       [/目标数量已达上限/, 'errTargetLimit'],
       [/尚未配置 SSH 远端目标/, 'errNoTargets'],
+      [/远端未安装 tmux/, 'errNoTmux'],
       [/请填写 SSH 主机|SSH 主机名过长|SSH 主机格式不正确/, 'errHost'],
       [/SSH 端口必须/, 'errPort'],
       [/请填写 SSH 用户名|SSH 用户名格式不正确/, 'errUsername'],
@@ -394,7 +413,7 @@ window.__ModuleLoader__.load({
     }
 
     const ContextHolder = React.createContext(null);
-    const BLANK_DRAFT = Object.freeze({ id: '', host: '', port: '22', username: 'root', launchCommand: '' });
+    const BLANK_DRAFT = Object.freeze({ id: '', host: '', port: '22', username: 'root', launchCommand: '', persistent: true });
 
     function SshCliSection() {
       const ctx = React.useContext(ContextHolder);
@@ -408,6 +427,7 @@ window.__ModuleLoader__.load({
       const [username, setUsername] = React.useState('root');
       const [password, setPassword] = React.useState('');
       const [launchCommand, setLaunchCommand] = React.useState('');
+      const [persistent, setPersistent] = React.useState(true);
       const [baseline, setBaseline] = React.useState(null);
       const [input, setInput] = React.useState('');
       const [enter, setEnter] = React.useState(true);
@@ -427,6 +447,7 @@ window.__ModuleLoader__.load({
         || (port.trim() === '' ? '22' : port.trim()) !== baseline.port
         || username.trim() !== baseline.username
         || launchCommand.trim() !== baseline.launchCommand
+        || persistent !== baseline.persistent
         || password !== ''
       );
 
@@ -460,6 +481,7 @@ window.__ModuleLoader__.load({
           port: String(target?.port || 22),
           username: target?.username || 'root',
           launchCommand: target?.launchCommand || '',
+          persistent: target?.persistent !== false,
         };
       }
 
@@ -469,6 +491,7 @@ window.__ModuleLoader__.load({
         setPort(draft.port);
         setUsername(draft.username);
         setLaunchCommand(draft.launchCommand);
+        setPersistent(draft.persistent);
         setPassword('');
         setBaseline({ ...draft });
         setSessionFeedback(null);
@@ -592,7 +615,7 @@ window.__ModuleLoader__.load({
           let saveFailure = null;
           try {
             await rpcCall(ctx, 'save', {
-              request: { id: targetId, host, port, username, password, launchCommand },
+              request: { id: targetId, host, port, username, password, launchCommand, persistent },
             });
           } catch (saveError) {
             if (!transient(String(saveError.message || ''))) throw saveError;
@@ -683,9 +706,25 @@ window.__ModuleLoader__.load({
         try {
           const data = await rpcCall(ctx, 'stop', { request: { id: selectedId } });
           replaceTarget(data);
-          sessionNotice(t('stoppedNotice'), 'disconnected');
+          sessionNotice(t(data.persistent !== false ? 'detachedNotice' : 'stoppedNotice'), 'disconnected');
         } catch (stopError) {
           sessionError(stopError.message || t('genericError'), 'connected');
+          await load(true);
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      async function terminateRemote() {
+        if (busyRef.current || creating || !selectedId) return;
+        if (typeof window.confirm === 'function' && !window.confirm(t('terminateConfirm').replace('{id}', selectedId))) return;
+        setBusyState('terminate');
+        try {
+          const data = await rpcCall(ctx, 'terminate', { request: { id: selectedId } });
+          replaceTarget(data);
+          sessionNotice(t('terminatedNotice'), 'disconnected');
+        } catch (terminateError) {
+          sessionError(terminateError.message || t('genericError'), 'error');
           await load(true);
         } finally {
           setBusyState('');
@@ -874,6 +913,18 @@ window.__ModuleLoader__.load({
                   autoComplete: 'off',
                   spellCheck: false,
                 }))),
+            h('label', {
+              style: { display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 12, cursor: 'pointer' },
+            },
+              h('input', {
+                type: 'checkbox',
+                checked: persistent,
+                onChange: event => setPersistent(event.target.checked),
+                style: { marginTop: 3 },
+              }),
+              h('span', { style: { display: 'flex', flexDirection: 'column', gap: 3 } },
+                h('span', { style: { color: C.text, fontSize: 12, fontWeight: 600 } }, t('persistentLabel')),
+                h('span', { style: styles.fieldHint }, t('persistentHint')))),
             h('p', { style: { ...styles.hint, marginTop: 12 } }, t('securityHint')),
             dirty
               ? h('p', { style: { ...styles.hint, marginTop: 8, color: C.warn } }, t('dirtyHint'))
@@ -917,24 +968,34 @@ window.__ModuleLoader__.load({
                 }, busy === 'saveStart' || busy === 'start' ? t('starting') : t('saveAndStart'))))))
         : null;
 
+      const sessionActions = status && !creating
+        ? h('div', { style: styles.row },
+            connected
+              ? h('button', {
+                  type: 'button',
+                  style: buttonStyle('button', busyAny),
+                  disabled: busyAny,
+                  onClick: stopSession,
+                }, busy === 'stop' ? t('stopping') : t('stop'))
+              : h('button', {
+                  type: 'button',
+                  style: buttonStyle('buttonPrimary', busyAny || !status.configured || dirty),
+                  disabled: busyAny || !status.configured || dirty,
+                  onClick: startSession,
+                }, busy === 'start' ? t('starting') : t('start')),
+            h('button', {
+              type: 'button',
+              style: buttonStyle('buttonDanger', busyAny),
+              disabled: busyAny,
+              onClick: terminateRemote,
+            }, busy === 'terminate' ? t('terminating') : t('terminate')))
+        : null;
+
       const sessionCard = status && !creating
         ? h('section', { style: styles.card },
             h('div', { style: styles.cardHead },
               h('h3', { style: styles.cardTitle }, `${t('sessionTitle')} · ${selectedId}`),
-              h('div', { style: styles.row },
-                connected
-                  ? h('button', {
-                      type: 'button',
-                      style: buttonStyle('button', busyAny),
-                      disabled: busyAny,
-                      onClick: stopSession,
-                    }, busy === 'stop' ? t('stopping') : t('stop'))
-                  : h('button', {
-                      type: 'button',
-                      style: buttonStyle('buttonPrimary', busyAny || !status.configured || dirty),
-                      disabled: busyAny || !status.configured || dirty,
-                      onClick: startSession,
-                    }, busy === 'start' ? t('starting') : t('start')))),
+              sessionActions),
             h(Banner, {
               kind: 'error',
               text: sessionFeedback?.kind === 'error' ? sessionFeedback.text : localizeError(t, status.lastError || ''),
@@ -943,6 +1004,9 @@ window.__ModuleLoader__.load({
               kind: 'notice',
               text: sessionFeedback?.kind === 'notice' ? sessionFeedback.text : '',
             }),
+            !connected && status.persistent !== false && !sessionFeedback
+              ? h('p', { style: { ...styles.hint, marginBottom: 10 } }, t('disconnectedHint'))
+              : null,
             h('pre', {
               ref: outputRef,
               'aria-label': t('outputLabel'),
