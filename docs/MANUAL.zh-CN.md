@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 |---|---|
 | 插件名称 | SSH 远端 CLI / SSH CLI |
-| npm 包名 | `@local/dsh-ssh-cli` |
+| npm 包名 | `dsh-ssh-cli` |
 | 版本 | `1.2.0` |
 | 开源许可证 | Apache License 2.0（`LICENSE` / `NOTICE`） |
 | 适用 DSH | `^0.4.0-rc.1` |
@@ -230,7 +230,7 @@ node test/integration.test.mjs
 | 现象 | 处理 |
 |---|---|
 | 启动报远端未安装 tmux | 在远端安装 tmux（如 `apt install tmux`/`dnf install tmux`），或在目标配置关闭「断线保活」 |
-| 设置页看不到插件 | 在 Plugins 中确认 `@local/dsh-ssh-cli` 已启用，刷新页面后重试 |
+| 设置页看不到插件 | 在 Plugins 中确认 `dsh-ssh-cli` 已启用，刷新页面后重试 |
 | 添加目标报目标 ID 错误 | ID 只能是小写字母开头的小写字母、数字、连字符 |
 | 多目标下工具说未指定 target | `start/send/read/interrupt/stop/terminate` 传入 `target`，先用 `status` 查看可用目标 |
 | 启动报 SSH 认证失败 | 重新填写该目标密码；确认服务器允许密码登录 |

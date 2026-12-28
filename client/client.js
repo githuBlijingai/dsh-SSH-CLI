@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/dsh-ssh-cli',
+  id: 'dsh-ssh-cli',
   factory(require) {
     const React = require('react');
     const h = React.createElement;

@@ -1,6 +1,6 @@
 # SSH CLI bundle patch: starts with an empty multi-target roster.
 - insert:
     - id: ssh-cli
-      name: '@local/dsh-ssh-cli'
+      name: dsh-ssh-cli
       config:
         targets: []

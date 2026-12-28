@@ -1,7 +1,6 @@
 {
-  "name": "@local/dsh-ssh-cli",
+  "name": "dsh-ssh-cli",
   "version": "1.2.0",
-  "private": true,
   "description": "Orchestrate multiple remote vendor CLIs over SSH from DeepSeek Harness, with persistent tmux sessions.",
   "type": "module",
   "main": "index.js",
@@ -26,6 +25,18 @@
   ],
   "icon": "icon.svg",
   "license": "Apache-2.0",
+  "author": "coding wolf (githuBlijingai)",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "ssh",
+    "tmux",
+    "cli-orchestration"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/githuBlijingai/dsh-SSH-CLI.git"
