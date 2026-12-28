@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <mask id="ssh-cli-terminal-cutout">
+      <rect width="36" height="36" fill="#ffffff"/>
+      <circle cx="29" cy="27" r="5.2" fill="#000000"/>
+    </mask>
+  </defs>
+  <g mask="url(#ssh-cli-terminal-cutout)">
+    <rect x="5.5" y="7" width="23" height="17.5" rx="4.5" stroke="#2E79AD" stroke-width="2"/>
+    <path d="M10 13.5 13 16.5l-3 3" stroke="#2E79AD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16.5 19.5h5.5" stroke="#6AA4CE" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <circle cx="29" cy="27" r="3" fill="#2B9A80"/>
+</svg>

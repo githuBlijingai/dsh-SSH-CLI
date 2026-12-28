@@ -1,0 +1,8 @@
+node_modules/
+.npm-cache/
+*.tgz
+*.zip
+*.zip.sha256
+*.log
+.DS_Store
+Thumbs.db

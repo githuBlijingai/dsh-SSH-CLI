@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "SSH CLI",
+    "description": "Run and orchestrate multiple third-party CLIs on remote machines over SSH. In Settings → SSH CLI, add named targets, each with its own host, SSH password, launch command, pinned host-key fingerprint, and persistent session. The DSH bot can list targets and start, type into, read, interrupt, or stop each one through the ssh_cli tool using its target ID; the settings page exposes the same sessions for manual use. Each password is stored in the DSH credential store and never shown to the model. Saving or deleting a target reloads the plugin and disconnects active sessions. Remote CLIs run with their SSH user's privileges; outputs are cleaned of ANSI sequences without full terminal emulation."
+  }
+}

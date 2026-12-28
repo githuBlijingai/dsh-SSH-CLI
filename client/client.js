@@ -1,0 +1,1032 @@
+window.__ModuleLoader__.load({
+  id: '@local/dsh-ssh-cli',
+  factory(require) {
+    const React = require('react');
+    const h = React.createElement;
+    const NS = 'dsh-ssh-cli';
+
+    const EN = {
+      title: 'SSH CLI',
+      subtitle: 'Orchestrate multiple vendor CLIs on remote machines through independent, password-authenticated SSH sessions.',
+      refresh: 'Refresh',
+      badgeUnconfigured: 'Not configured',
+      badgeConnecting: 'Connecting…',
+      badgeConnected: 'Connected',
+      badgeDisconnected: 'Disconnected',
+      badgeError: 'Connection error',
+      targetListTitle: 'Remote targets',
+      addTarget: 'Add target',
+      newTarget: 'New target',
+      noTargets: 'No targets yet. Add one with the SSH host, password, and launch command.',
+      idLabel: 'Target ID',
+      idPlaceholder: 'e.g. codex, claude, review',
+      idHint: 'Used by the DSH bot as ssh_cli target. Lowercase letters, digits, and hyphens only.',
+      idLockedHint: 'Saved target IDs cannot be changed. Add a new target to use another ID.',
+      configTitle: 'Target configuration',
+      hostLabel: 'SSH host',
+      hostPlaceholder: '192.168.1.20 or host.example.com',
+      portLabel: 'Port',
+      usernameLabel: 'Username',
+      passwordLabel: 'SSH password',
+      passwordPlaceholder: 'SSH login password',
+      passwordSavedPlaceholder: 'Saved — leave blank to keep it',
+      launchLabel: 'Launch command',
+      launchPlaceholder: 'For example: claude, codex, or your vendor CLI with flags',
+      save: 'Save',
+      saveAndStart: 'Save and start',
+      saving: 'Saving…',
+      starting: 'Starting…',
+      sending: 'Sending…',
+      deleteTarget: 'Delete target',
+      deleting: 'Deleting…',
+      cancel: 'Cancel',
+      deleteConfirm: 'Delete target "{id}", its saved password, pinned host key, and active remote session?',
+      discardConfirm: 'Discard unsaved changes to the current target?',
+      securityHint: 'Each target has its own password record, pinned SSH host-key fingerprint, and remote session. Passwords are kept in the DSH credential store and are never shown again.',
+      dirtyHint: 'You have unsaved changes. Start uses the saved configuration, so save before starting.',
+      fingerprintLabel: 'Pinned host key',
+      resetHostKey: 'Reset host key',
+      resetHostKeyConfirm: 'Forget the pinned SSH host-key fingerprint for this target? The next connection will trust and pin the key it sees.',
+      savedNotice: 'Configuration saved.',
+      startedNotice: 'Remote CLI started.',
+      stoppedNotice: 'Disconnected from the remote CLI.',
+      deletedNotice: 'Target deleted.',
+      keyResetNotice: 'Host key fingerprint cleared. The next connection will trust and pin the new key.',
+      sessionTitle: 'Remote session',
+      outputLabel: 'Remote CLI output',
+      emptyOutput: 'No output yet. Start this target to see the remote CLI output.',
+      outputNote: 'This view removes ANSI control sequences. It is not a full terminal emulator.',
+      start: 'Start',
+      stop: 'Disconnect',
+      stopping: 'Disconnecting…',
+      sendPlaceholder: 'Type input for this remote CLI…',
+      send: 'Send',
+      enterLabel: 'Append Enter',
+      interrupt: 'Ctrl+C',
+      sendHint: 'The DSH bot drives every target through the ssh_cli tool.',
+      genericError: 'Operation failed.',
+      errTargetId: 'Target ID must start with a lowercase letter and contain only lowercase letters, digits, and hyphens (max 32 characters).',
+      errTargetNotFound: 'The target was not found. Refresh the list and try again.',
+      errTargetMulti: 'Multiple targets are configured. Specify a target ID.',
+      errTargetLimit: 'The target limit has been reached.',
+      errNoTargets: 'No SSH CLI target is configured. Add one in Settings → SSH CLI.',
+      errHost: 'Enter a valid SSH host (IP address or domain name). Do not include ssh://, a username, or a slash.',
+      errPort: 'SSH port must be an integer from 1 to 65535.',
+      errUsername: 'Enter a valid SSH username without spaces.',
+      errCommand: 'Enter a single-line launch command (1–4096 characters).',
+      errPassword: 'Enter an SSH password (up to 4096 characters).',
+      errAuth: 'SSH authentication failed. Check the username and password, and make sure the server allows password authentication.',
+      errNetwork: 'Could not reach or resolve the SSH host. Check the address, port, network, and firewall.',
+      errHostKeyVerify: 'SSH host-key verification failed. If this is a new host, reset the host key in Settings → SSH CLI and try again.',
+      errHostKeyMismatch: 'The SSH host key does not match the pinned fingerprint, so the connection was blocked. If you trust the host, reset the host key in Settings → SSH CLI and try again.',
+      errHostKeyPin: 'Could not save the SSH host-key fingerprint, so the connection was cancelled.',
+      errStartupClosed: 'The SSH connection closed before the remote CLI finished starting.',
+      errNotConfigured: 'The SSH CLI is not ready. Fill in host, password, and launch command in Settings → SSH CLI and save.',
+      errNotConnected: 'The remote CLI is not connected.',
+      errRemoteExited: 'The remote CLI exited and the SSH session closed.',
+      errCancelled: 'The operation was cancelled.',
+      errTransport: 'Could not reach the DSH host service. Make sure the plugin is still enabled.',
+      errPluginUnloaded: 'The plugin was unloaded.',
+      errGeneric: 'Operation failed.',
+    };
+
+    const ZH = {
+      title: 'SSH 远端 CLI',
+      subtitle: '通过相互独立的 SSH 密码会话，在远端机器上编排多个第三方 CLI。',
+      refresh: '刷新',
+      badgeUnconfigured: '未配置',
+      badgeConnecting: '连接中…',
+      badgeConnected: '已连接',
+      badgeDisconnected: '未连接',
+      badgeError: '连接错误',
+      targetListTitle: '远端目标',
+      addTarget: '添加目标',
+      newTarget: '新目标',
+      noTargets: '还没有目标。添加一个目标，填写 SSH 主机、密码和启动命令。',
+      idLabel: '目标标识',
+      idPlaceholder: '例如 codex、claude、review',
+      idHint: 'DSH bot 调用 ssh_cli 时用它指定目标；只能使用小写字母、数字和连字符。',
+      idLockedHint: '已保存的目标标识不能修改；如需其他标识，请添加新目标。',
+      configTitle: '目标配置',
+      hostLabel: 'SSH 主机',
+      hostPlaceholder: '192.168.1.20 或 host.example.com',
+      portLabel: '端口',
+      usernameLabel: '用户名',
+      passwordLabel: 'SSH 密码',
+      passwordPlaceholder: 'SSH 登录密码',
+      passwordSavedPlaceholder: '已保存，留空则保持不变',
+      launchLabel: '启动命令',
+      launchPlaceholder: '例如 claude、codex 或你使用的 CLI 及参数',
+      save: '保存',
+      saveAndStart: '保存并启动',
+      saving: '保存中…',
+      starting: '启动中…',
+      sending: '发送中…',
+      deleteTarget: '删除目标',
+      deleting: '删除中…',
+      cancel: '取消',
+      deleteConfirm: '要删除目标「{id}」及其已保存的密码、固定主机密钥和当前远端会话吗？',
+      discardConfirm: '要放弃当前目标未保存的修改吗？',
+      securityHint: '每个目标都有独立的密码记录、固定的 SSH 主机密钥指纹和远端会话。密码保存在 DSH 凭据库中，之后不会回显。',
+      dirtyHint: '有未保存的修改。启动使用的是已保存配置，请先保存。',
+      fingerprintLabel: '已固定的主机密钥',
+      resetHostKey: '重置主机密钥',
+      resetHostKeyConfirm: '要忘记当前目标已固定的 SSH 主机密钥指纹吗？下次连接会信任并固定届时看到的密钥。',
+      savedNotice: '配置已保存。',
+      startedNotice: '远端 CLI 已启动。',
+      stoppedNotice: '已断开远端 CLI。',
+      deletedNotice: '目标已删除。',
+      keyResetNotice: '主机密钥指纹已清除，下次连接会信任并固定新密钥。',
+      sessionTitle: '远端会话',
+      outputLabel: '远端 CLI 输出',
+      emptyOutput: '暂无输出。启动该目标后即可看到远端 CLI 输出。',
+      outputNote: '这里会移除 ANSI 控制序列，并不等同于完整的终端模拟器。',
+      start: '启动',
+      stop: '断开',
+      stopping: '断开中…',
+      sendPlaceholder: '向该远端 CLI 输入内容…',
+      send: '发送',
+      enterLabel: '追加回车',
+      interrupt: 'Ctrl+C',
+      sendHint: 'DSH bot 通过 ssh_cli 工具驱动每个目标。',
+      genericError: '操作失败。',
+      errTargetId: '目标标识必须以小写字母开头，只能包含小写字母、数字和连字符，最长 32 个字符。',
+      errTargetNotFound: '未找到该目标，请刷新列表后重试。',
+      errTargetMulti: '配置了多个目标，请指定目标标识。',
+      errTargetLimit: '目标数量已达上限。',
+      errNoTargets: '尚未配置 SSH 远端目标，请在「设置 → SSH 远端 CLI」中添加。',
+      errHost: '请填写有效的 SSH 主机（IP 地址或域名），不要包含 ssh://、用户名或斜杠。',
+      errPort: 'SSH 端口必须是 1 到 65535 之间的整数。',
+      errUsername: '请填写有效的 SSH 用户名（不能包含空白字符）。',
+      errCommand: '请填写一行启动命令（1–4096 个字符）。',
+      errPassword: '请填写 SSH 密码（最多 4096 个字符）。',
+      errAuth: 'SSH 认证失败：请检查用户名和密码，并确认服务器允许密码登录。',
+      errNetwork: '无法连接或解析 SSH 主机，请检查地址、端口、网络和防火墙。',
+      errHostKeyVerify: 'SSH 主机密钥校验失败。若这是首次配置的主机，请先在「设置 → SSH 远端 CLI」中重置主机密钥后重试。',
+      errHostKeyMismatch: 'SSH 主机密钥与已固定的指纹不一致，已阻止连接。确认主机可信后，请在「设置 → SSH 远端 CLI」中重置主机密钥并重试。',
+      errHostKeyPin: '无法保存 SSH 主机密钥指纹，已取消连接。',
+      errStartupClosed: 'SSH 连接在远端 CLI 启动完成前已关闭。',
+      errNotConfigured: 'SSH 远端 CLI 尚未就绪，请在「设置 → SSH 远端 CLI」中填写主机、密码和启动命令并保存。',
+      errNotConnected: '远端 CLI 未连接。',
+      errRemoteExited: '远端 CLI 已退出，SSH 会话已关闭。',
+      errCancelled: '操作已取消。',
+      errTransport: '无法连接 DSH 主机服务，请确认插件仍处于启用状态。',
+      errPluginUnloaded: '插件已卸载。',
+      errGeneric: '操作失败。',
+    };
+
+    const C = {
+      panel: 'var(--dsw-alias-bg-layer-1)',
+      nested: 'var(--dsw-alias-bg-layer-2)',
+      base: 'var(--dsw-alias-bg-base)',
+      border: 'var(--dsw-alias-border-l1)',
+      borderStrong: 'var(--dsw-alias-border-l2)',
+      text: 'var(--dsw-alias-label-primary)',
+      muted: 'var(--dsw-alias-label-secondary)',
+      brand: 'var(--dsw-alias-brand-primary)',
+      success: 'var(--dsw-alias-state-success-primary)',
+      error: 'var(--dsw-alias-state-error-primary)',
+      warn: 'var(--dsw-alias-state-warn-primary)',
+      idle: 'var(--dsw-alias-state-idle-primary)',
+      mono: 'ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace',
+    };
+
+    const styles = {
+      root: { maxWidth: 880, margin: '0 auto', padding: '8px 0 40px', color: C.text, fontSize: 13 },
+      hero: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 },
+      title: { margin: 0, fontSize: 18, fontWeight: 600, lineHeight: 1.4 },
+      subtitle: { margin: '6px 0 0', color: C.muted, lineHeight: 1.6 },
+      card: { background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16, marginBottom: 14 },
+      cardHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 },
+      cardTitle: { margin: 0, fontSize: 14, fontWeight: 600 },
+      row: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+      grid: { display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' },
+      field: { display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 200px', minWidth: 160 },
+      label: { color: C.muted, fontSize: 12 },
+      fieldHint: { color: C.muted, fontSize: 11, lineHeight: 1.45 },
+      input: {
+        background: C.base,
+        border: `1px solid ${C.borderStrong}`,
+        borderRadius: 8,
+        color: C.text,
+        padding: '7px 10px',
+        fontSize: 13,
+        minWidth: 0,
+        width: '100%',
+        boxSizing: 'border-box',
+      },
+      inputDisabled: { background: C.nested, color: C.muted, cursor: 'not-allowed' },
+      button: {
+        border: `1px solid ${C.borderStrong}`,
+        borderRadius: 8,
+        padding: '7px 14px',
+        fontSize: 13,
+        cursor: 'pointer',
+        background: 'transparent',
+        color: C.text,
+        whiteSpace: 'nowrap',
+      },
+      buttonPrimary: {
+        border: `1px solid ${C.brand}`,
+        borderRadius: 8,
+        padding: '7px 14px',
+        fontSize: 13,
+        cursor: 'pointer',
+        background: 'transparent',
+        color: C.brand,
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+      },
+      buttonDanger: {
+        border: `1px solid ${C.error}`,
+        borderRadius: 8,
+        padding: '7px 14px',
+        fontSize: 13,
+        cursor: 'pointer',
+        background: 'transparent',
+        color: C.error,
+        whiteSpace: 'nowrap',
+      },
+      disabled: { opacity: 0.5, cursor: 'not-allowed' },
+      banner: { borderRadius: 10, padding: '9px 12px', marginBottom: 14, lineHeight: 1.5 },
+      badge: {
+        background: C.base,
+        border: `1px solid ${C.border}`,
+        borderRadius: 999,
+        padding: '1px 9px',
+        fontSize: 11,
+        whiteSpace: 'nowrap',
+      },
+      hint: { color: C.muted, fontSize: 12, lineHeight: 1.65, margin: 0 },
+      targetList: { display: 'flex', gap: 8, flexWrap: 'wrap' },
+      targetButton: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        border: `1px solid ${C.border}`,
+        borderRadius: 8,
+        padding: '7px 10px',
+        background: C.base,
+        color: C.text,
+        cursor: 'pointer',
+        fontSize: 13,
+      },
+      targetButtonActive: {
+        borderColor: C.brand,
+        color: C.brand,
+        boxShadow: 'inset 0 0 0 1px var(--dsw-alias-brand-primary)',
+      },
+      statusDot: { width: 8, height: 8, borderRadius: '50%', display: 'inline-block', flex: 'none' },
+      targetMeta: { color: C.muted, fontSize: 11 },
+      emptyState: {
+        background: C.base,
+        border: `1px dashed ${C.borderStrong}`,
+        borderRadius: 10,
+        padding: '18px 14px',
+        color: C.muted,
+        textAlign: 'center',
+        lineHeight: 1.6,
+      },
+      output: {
+        background: C.base,
+        border: `1px solid ${C.border}`,
+        borderRadius: 10,
+        color: C.text,
+        fontFamily: C.mono,
+        fontSize: 12,
+        lineHeight: 1.55,
+        padding: 12,
+        minHeight: 110,
+        maxHeight: 340,
+        overflow: 'auto',
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-word',
+        margin: 0,
+      },
+      sendRow: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' },
+      sendInput: {
+        flex: '1 1 220px',
+        background: C.base,
+        border: `1px solid ${C.borderStrong}`,
+        borderRadius: 8,
+        color: C.text,
+        padding: '7px 10px',
+        fontSize: 13,
+        minWidth: 140,
+      },
+      checkboxLabel: { display: 'inline-flex', alignItems: 'center', gap: 5, color: C.muted, fontSize: 12, cursor: 'pointer' },
+      mono: { fontFamily: C.mono, fontSize: 11, wordBreak: 'break-all' },
+      footerActions: { display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginTop: 14 },
+    };
+
+    async function rpcCall(ctx, endpoint, args = {}) {
+      let result;
+      try {
+        result = await ctx.connection.rpc.call('/api', `sshCli/${endpoint}`, { args });
+      } catch (error) {
+        throw new Error(`无法连接 DSH 服务，请确认插件仍处于启用状态。${error && error.message ? `（${error.message}）` : ''}`);
+      }
+      if (!result || result.ok !== true) {
+        const message = result && result.error && typeof result.error.message === 'string'
+          ? result.error.message
+          : '';
+        throw new Error(message || '操作失败。');
+      }
+      return result.value;
+    }
+
+    const ERROR_PATTERNS = [
+      [/目标 ID 必须以/, 'errTargetId'],
+      [/未找到目标/, 'errTargetNotFound'],
+      [/配置了多个目标，请指定 target/, 'errTargetMulti'],
+      [/目标数量已达上限/, 'errTargetLimit'],
+      [/尚未配置 SSH 远端目标/, 'errNoTargets'],
+      [/请填写 SSH 主机|SSH 主机名过长|SSH 主机格式不正确/, 'errHost'],
+      [/SSH 端口必须/, 'errPort'],
+      [/请填写 SSH 用户名|SSH 用户名格式不正确/, 'errUsername'],
+      [/请填写启动命令|启动命令过长|启动命令只能填写一行/, 'errCommand'],
+      [/请填写 SSH 密码|SSH 密码过长/, 'errPassword'],
+      [/SSH 认证失败/, 'errAuth'],
+      [/SSH 连接被拒绝|无法解析 SSH 主机名|SSH 连接超时|无法到达 SSH 主机|心跳超时/, 'errNetwork'],
+      [/SSH 主机密钥校验失败|Host verification failed/i, 'errHostKeyVerify'],
+      [/主机密钥与首次连接时保存的指纹不一致|主机密钥与已保存的指纹不一致/, 'errHostKeyMismatch'],
+      [/无法保存 SSH 主机密钥指纹/, 'errHostKeyPin'],
+      [/SSH 连接在启动期间已断开|SSH 连接在启动完成前已关闭/, 'errStartupClosed'],
+      [/尚未配置 SSH 远端 CLI|尚未保存 SSH 密码|当前 DSH 环境不支持保存插件配置/, 'errNotConfigured'],
+      [/插件已卸载/, 'errPluginUnloaded'],
+      [/^操作已取消/, 'errCancelled'],
+      [/远端 CLI 已退出/, 'errRemoteExited'],
+      [/远端 CLI 未连接/, 'errNotConnected'],
+      [/^无法连接 DSH 服务/, 'errTransport'],
+    ];
+
+    function localizeError(t, raw) {
+      if (!raw) return '';
+      const message = String(raw);
+      for (const [pattern, key] of ERROR_PATTERNS) {
+        if (pattern.test(message)) return t(key);
+      }
+      if (t('title') === 'SSH CLI' && /[\u3400-\u9fff]/.test(message)) return t('errGeneric');
+      return message;
+    }
+
+    function useTranslate(ctx) {
+      const snapshot = React.useSyncExternalStore(
+        callback => ctx.locale.subscribe(callback),
+        () => ctx.locale.getSnapshot(),
+      );
+      return React.useMemo(() => ctx.locale.bind(NS), [ctx, snapshot]);
+    }
+
+    function Banner({ kind, text }) {
+      if (!text) return null;
+      const color = kind === 'error' ? C.error : C.success;
+      return h('div', {
+        role: kind === 'error' ? 'alert' : 'status',
+        style: { ...styles.banner, background: C.nested, border: `1px solid ${color}`, color },
+      }, text);
+    }
+
+    function Field({ label, flex, children }) {
+      return h('label', { style: flex ? { ...styles.field, flex } : styles.field },
+        h('span', { style: styles.label }, label),
+        children);
+    }
+
+    const ContextHolder = React.createContext(null);
+    const BLANK_DRAFT = Object.freeze({ id: '', host: '', port: '22', username: 'root', launchCommand: '' });
+
+    function SshCliSection() {
+      const ctx = React.useContext(ContextHolder);
+      const t = useTranslate(ctx);
+      const [targets, setTargets] = React.useState([]);
+      const [selectedId, setSelectedId] = React.useState(null);
+      const [creating, setCreating] = React.useState(false);
+      const [targetId, setTargetId] = React.useState('');
+      const [host, setHost] = React.useState('');
+      const [port, setPort] = React.useState('22');
+      const [username, setUsername] = React.useState('root');
+      const [password, setPassword] = React.useState('');
+      const [launchCommand, setLaunchCommand] = React.useState('');
+      const [baseline, setBaseline] = React.useState(null);
+      const [input, setInput] = React.useState('');
+      const [enter, setEnter] = React.useState(true);
+      const [busy, setBusy] = React.useState('');
+      const [error, setError] = React.useState('');
+      const [notice, setNotice] = React.useState('');
+      const [sessionFeedback, setSessionFeedback] = React.useState(null);
+      const busyRef = React.useRef('');
+      const outputRef = React.useRef(null);
+      const inputRef = React.useRef(null);
+
+      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const status = creating ? null : targets.find(target => target.id === selectedId) || null;
+      const dirty = baseline !== null && (
+        targetId.trim() !== baseline.id
+        || host.trim() !== baseline.host
+        || (port.trim() === '' ? '22' : port.trim()) !== baseline.port
+        || username.trim() !== baseline.username
+        || launchCommand.trim() !== baseline.launchCommand
+        || password !== ''
+      );
+
+      const setBusyState = React.useCallback(value => {
+        busyRef.current = value;
+        setBusy(value);
+      }, []);
+
+      const flash = React.useCallback((kind, text) => {
+        if (kind === 'error') {
+          setError(localizeError(t, text));
+          setNotice('');
+        } else {
+          setNotice(text);
+          setError('');
+        }
+      }, [t]);
+
+      function sessionError(text, forState = null) {
+        setSessionFeedback({ kind: 'error', text: localizeError(t, text), forState });
+      }
+
+      function sessionNotice(text, forState) {
+        setSessionFeedback({ kind: 'notice', text, forState });
+      }
+
+      function draftFromTarget(target) {
+        return {
+          id: target?.id || '',
+          host: target?.host || '',
+          port: String(target?.port || 22),
+          username: target?.username || 'root',
+          launchCommand: target?.launchCommand || '',
+        };
+      }
+
+      function loadDraft(draft) {
+        setTargetId(draft.id);
+        setHost(draft.host);
+        setPort(draft.port);
+        setUsername(draft.username);
+        setLaunchCommand(draft.launchCommand);
+        setPassword('');
+        setBaseline({ ...draft });
+        setSessionFeedback(null);
+      }
+
+      function loadTargetForm(target) {
+        loadDraft(draftFromTarget(target));
+      }
+
+      function beginCreating() {
+        if (busyRef.current) return;
+        if (dirty && typeof window.confirm === 'function' && !window.confirm(t('discardConfirm'))) return;
+        setCreating(true);
+        setSelectedId(null);
+        loadDraft(BLANK_DRAFT);
+        setError('');
+        setNotice('');
+      }
+
+      function cancelCreating() {
+        if (busyRef.current) return;
+        if (dirty && typeof window.confirm === 'function' && !window.confirm(t('discardConfirm'))) return;
+        setCreating(false);
+        setSessionFeedback(null);
+        setError('');
+        setNotice('');
+      }
+
+      function selectTarget(id) {
+        if (busyRef.current) return;
+        if (!creating && selectedId === id) return;
+        if (dirty && typeof window.confirm === 'function' && !window.confirm(t('discardConfirm'))) return;
+        const target = targets.find(candidate => candidate.id === id);
+        if (!target) return;
+        setCreating(false);
+        setSelectedId(id);
+        loadTargetForm(target);
+        setError('');
+        setNotice('');
+      }
+
+      const load = React.useCallback(async (silent = false) => {
+        try {
+          const list = await rpcCall(ctx, 'list');
+          if (silent && busyRef.current !== '') return;
+          setTargets(list);
+          if (!silent) setError('');
+        } catch (loadError) {
+          if (!silent) flash('error', loadError.message || t('genericError'));
+        }
+      }, [ctx, flash, t]);
+
+      React.useEffect(() => {
+        load(false);
+        const timer = setInterval(() => {
+          if (document.visibilityState !== 'hidden' && busyRef.current === '') load(true);
+        }, 1500);
+        return () => clearInterval(timer);
+      }, [load]);
+
+      React.useEffect(() => {
+        if (creating || busyRef.current !== '') return;
+        if (selectedId) {
+          const selected = targets.find(target => target.id === selectedId);
+          if (selected) return;
+          if (targets.length > 0) {
+            setSelectedId(targets[0].id);
+            loadTargetForm(targets[0]);
+          } else {
+            setSelectedId(null);
+            setSessionFeedback(null);
+          }
+          return;
+        }
+        if (targets.length > 0) {
+          setSelectedId(targets[0].id);
+          loadTargetForm(targets[0]);
+        }
+      }, [targets, creating, selectedId, busy]);
+
+      React.useEffect(() => {
+        const element = outputRef.current;
+        if (element) element.scrollTop = element.scrollHeight;
+      }, [status && status.output]);
+
+      React.useEffect(() => {
+        setSessionFeedback(current => {
+          if (!current || !current.forState) return current;
+          return status && status.state === current.forState ? current : null;
+        });
+      }, [status && status.state]);
+
+      const transient = message => /no active Remote method exports this endpoint|typert gateway|service-unavailable|invocation-unavailable|gateway\/|无法连接 DSH 服务|未找到/.test(message);
+
+      function replaceTarget(data) {
+        setTargets(current => current.map(target => target.id === data.id ? data : target));
+      }
+
+      async function fetchListUntil(predicate, attempts = 24) {
+        let latest = null;
+        let lastError = null;
+        for (let attempt = 0; attempt < attempts; attempt += 1) {
+          await wait(attempt === 0 ? 200 : 250);
+          try {
+            latest = await rpcCall(ctx, 'list');
+            if (!predicate || predicate(latest)) return latest;
+          } catch (listError) {
+            lastError = listError;
+          }
+        }
+        if (latest) return latest;
+        throw lastError || new Error(t('genericError'));
+      }
+
+      async function save(startAfter) {
+        if (busyRef.current) return;
+        setBusyState(startAfter ? 'saveStart' : 'save');
+        flash('notice', '');
+        const savingId = targetId.trim();
+        try {
+          let saveFailure = null;
+          try {
+            await rpcCall(ctx, 'save', {
+              request: { id: targetId, host, port, username, password, launchCommand },
+            });
+          } catch (saveError) {
+            if (!transient(String(saveError.message || ''))) throw saveError;
+            saveFailure = saveError;
+          }
+          const list = await fetchListUntil(items => items.some(target => target.id === savingId), 24);
+          const savedTarget = list.find(target => target.id === savingId);
+          if (!savedTarget) throw saveFailure || new Error(t('genericError'));
+          setTargets(list);
+          setCreating(false);
+          setSelectedId(savedTarget.id);
+          loadTargetForm(savedTarget);
+
+          if (startAfter) {
+            setBusyState('start');
+            let started = null;
+            let startFailure = null;
+            for (let attempt = 0; attempt < 12; attempt += 1) {
+              try {
+                started = await rpcCall(ctx, 'start', { request: { id: savedTarget.id } });
+                startFailure = null;
+                break;
+              } catch (startError) {
+                startFailure = startError;
+                if (!transient(String(startError.message || ''))) break;
+                await wait(250);
+              }
+            }
+            if (startFailure) throw startFailure;
+            replaceTarget(started);
+            sessionNotice(t('startedNotice'), 'connected');
+          }
+          flash('notice', t('savedNotice'));
+        } catch (saveError) {
+          flash('error', saveError.message || t('genericError'));
+          await load(true);
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      async function deleteSelected() {
+        if (busyRef.current || creating || !selectedId) return;
+        if (typeof window.confirm === 'function' && !window.confirm(t('deleteConfirm').replace('{id}', selectedId))) return;
+        const deletingId = selectedId;
+        setBusyState('delete');
+        flash('notice', '');
+        try {
+          try {
+            await rpcCall(ctx, 'delete', { request: { id: deletingId } });
+          } catch (deleteError) {
+            if (!transient(String(deleteError.message || ''))) throw deleteError;
+          }
+          const list = await fetchListUntil(items => !items.some(target => target.id === deletingId), 16);
+          if (list.some(target => target.id === deletingId)) throw new Error(t('genericError'));
+          setTargets(list);
+          setSelectedId(null);
+          setCreating(false);
+          setSessionFeedback(null);
+          flash('notice', t('deletedNotice'));
+        } catch (deleteError) {
+          flash('error', deleteError.message || t('genericError'));
+          await load(true);
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      async function startSession() {
+        if (busyRef.current || creating || !selectedId) return;
+        setBusyState('start');
+        flash('notice', '');
+        try {
+          const data = await rpcCall(ctx, 'start', { request: { id: selectedId } });
+          replaceTarget(data);
+          sessionNotice(t('startedNotice'), 'connected');
+        } catch (startError) {
+          sessionError(startError.message || t('genericError'), 'error');
+          await load(true);
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      async function stopSession() {
+        if (busyRef.current || creating || !selectedId) return;
+        setBusyState('stop');
+        try {
+          const data = await rpcCall(ctx, 'stop', { request: { id: selectedId } });
+          replaceTarget(data);
+          sessionNotice(t('stoppedNotice'), 'disconnected');
+        } catch (stopError) {
+          sessionError(stopError.message || t('genericError'), 'connected');
+          await load(true);
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      async function sendInput() {
+        if (busyRef.current || creating || !selectedId) return;
+        if (input === '' && !enter) return;
+        setBusyState('send');
+        try {
+          const data = await rpcCall(ctx, 'send', { request: { id: selectedId, text: input, enter } });
+          replaceTarget(data);
+          setInput('');
+          setError('');
+          setSessionFeedback(null);
+          inputRef.current?.focus?.();
+        } catch (sendError) {
+          sessionError(sendError.message || t('genericError'), 'connected');
+          await load(true);
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      async function interrupt() {
+        if (busyRef.current || creating || !selectedId) return;
+        setBusyState('interrupt');
+        try {
+          const data = await rpcCall(ctx, 'interrupt', { request: { id: selectedId } });
+          replaceTarget(data);
+          setError('');
+          setSessionFeedback(null);
+        } catch (interruptError) {
+          sessionError(interruptError.message || t('genericError'), 'connected');
+          await load(true);
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      async function resetHostKey() {
+        if (busyRef.current || creating || !selectedId) return;
+        if (typeof window.confirm === 'function' && !window.confirm(t('resetHostKeyConfirm'))) return;
+        setBusyState('key');
+        try {
+          const data = await rpcCall(ctx, 'forgetHostKey', { request: { id: selectedId } });
+          replaceTarget(data);
+          flash('notice', t('keyResetNotice'));
+        } catch (keyError) {
+          flash('error', keyError.message || t('genericError'));
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      function stateLabel(target) {
+        if (!target || !target.configured) return t('badgeUnconfigured');
+        if (target.state === 'connected') return t('badgeConnected');
+        if (target.state === 'connecting') return t('badgeConnecting');
+        if (target.state === 'error') return t('badgeError');
+        return t('badgeDisconnected');
+      }
+
+      function stateColor(target) {
+        if (!target || !target.configured) return C.muted;
+        if (target.state === 'connected') return C.success;
+        if (target.state === 'error') return C.error;
+        if (target.state === 'connecting') return C.warn;
+        return C.idle;
+      }
+
+      const busyAny = busy !== '';
+      const connected = !creating && status?.state === 'connected';
+      const buttonStyle = (base, isBusy, enabled = true) => ({
+        ...styles[base],
+        ...(isBusy || !enabled ? styles.disabled : {}),
+      });
+
+      const heroBadgeText = creating ? t('newTarget') : stateLabel(status);
+      const heroBadgeColor = creating ? C.brand : stateColor(status);
+
+      const roster = h('section', { style: styles.card },
+        h('div', { style: styles.cardHead },
+          h('h3', { style: styles.cardTitle }, t('targetListTitle')),
+          h('button', {
+            type: 'button',
+            style: buttonStyle('button', busyAny, !creating),
+            disabled: busyAny || creating,
+            onClick: beginCreating,
+          }, t('addTarget'))),
+        targets.length === 0 && !creating
+          ? h('div', { style: styles.emptyState }, t('noTargets'))
+          : h('div', { style: styles.targetList },
+              targets.map(target => {
+                const active = !creating && selectedId === target.id;
+                return h('button', {
+                  key: target.id,
+                  type: 'button',
+                  disabled: busyAny,
+                  title: target.host || target.id,
+                  style: {
+                    ...styles.targetButton,
+                    ...(active ? styles.targetButtonActive : {}),
+                    ...(busyAny ? styles.disabled : {}),
+                  },
+                  onClick: () => selectTarget(target.id),
+                },
+                h('span', { style: { ...styles.statusDot, background: stateColor(target) } }),
+                h('span', { style: active ? { color: C.brand, fontWeight: 600 } : null }, target.id),
+                h('span', { style: styles.targetMeta }, stateLabel(target)));
+              }),
+              creating
+                ? h('span', {
+                    role: 'status',
+                    style: { ...styles.targetButton, ...styles.targetButtonActive },
+                  },
+                  h('span', { style: { ...styles.statusDot, background: C.brand } }),
+                  t('newTarget'))
+                : null));
+
+      const configCard = creating || status
+        ? h('section', { style: styles.card },
+            h('div', { style: styles.cardHead },
+              h('h3', { style: styles.cardTitle }, creating ? t('newTarget') : `${t('configTitle')} · ${selectedId}`)),
+            h('form', {
+              onSubmit: event => {
+                event.preventDefault();
+                save(false);
+              },
+            },
+            h('div', { style: styles.grid },
+              h(Field, { label: t('idLabel'), flex: '1 1 170px' },
+                h('input', {
+                  style: { ...styles.input, ...(!creating ? styles.inputDisabled : {}) },
+                  value: targetId,
+                  onChange: event => setTargetId(event.target.value.toLowerCase()),
+                  placeholder: t('idPlaceholder'),
+                  disabled: !creating,
+                  autoComplete: 'off',
+                  spellCheck: false,
+                }),
+                h('span', { style: styles.fieldHint }, creating ? t('idHint') : `${t('idHint')} ${t('idLockedHint')}`)),
+              h(Field, { label: t('hostLabel'), flex: '2 1 250px' },
+                h('input', {
+                  style: styles.input,
+                  value: host,
+                  onChange: event => setHost(event.target.value),
+                  placeholder: t('hostPlaceholder'),
+                  autoComplete: 'off',
+                  spellCheck: false,
+                })),
+              h(Field, { label: t('portLabel'), flex: '0 0 96px' },
+                h('input', {
+                  style: styles.input,
+                  value: port,
+                  onChange: event => setPort(event.target.value),
+                  inputMode: 'numeric',
+                  autoComplete: 'off',
+                }))),
+            h('div', { style: { ...styles.grid, marginTop: 10 } },
+              h(Field, { label: t('usernameLabel'), flex: '1 1 150px' },
+                h('input', {
+                  style: styles.input,
+                  value: username,
+                  onChange: event => setUsername(event.target.value),
+                  autoComplete: 'off',
+                  spellCheck: false,
+                })),
+              h(Field, { label: t('passwordLabel'), flex: '1 1 200px' },
+                h('input', {
+                  style: styles.input,
+                  type: 'password',
+                  value: password,
+                  onChange: event => setPassword(event.target.value),
+                  placeholder: status?.hasPassword ? t('passwordSavedPlaceholder') : t('passwordPlaceholder'),
+                  autoComplete: 'new-password',
+                }))),
+            h('div', { style: { ...styles.grid, marginTop: 10 } },
+              h(Field, { label: t('launchLabel'), flex: '1 1 100%' },
+                h('input', {
+                  style: styles.input,
+                  value: launchCommand,
+                  onChange: event => setLaunchCommand(event.target.value),
+                  placeholder: t('launchPlaceholder'),
+                  autoComplete: 'off',
+                  spellCheck: false,
+                }))),
+            h('p', { style: { ...styles.hint, marginTop: 12 } }, t('securityHint')),
+            dirty
+              ? h('p', { style: { ...styles.hint, marginTop: 8, color: C.warn } }, t('dirtyHint'))
+              : null,
+            status?.hostKeyPinned && !creating
+              ? h('div', { style: { ...styles.row, marginTop: 10, alignItems: 'flex-start' } },
+                  h('span', { style: { ...styles.label, flex: '0 0 auto', paddingTop: 2 } }, t('fingerprintLabel')),
+                  h('code', { style: { ...styles.mono, flex: '1 1 260px', color: C.muted } }, status.fingerprint),
+                  h('button', {
+                    type: 'button',
+                    style: buttonStyle('button', busyAny),
+                    disabled: busyAny,
+                    onClick: resetHostKey,
+                  }, t('resetHostKey')))
+              : null,
+            h('div', { style: styles.footerActions },
+              creating
+                ? h('button', {
+                    type: 'button',
+                    style: buttonStyle('button', busyAny),
+                    disabled: busyAny,
+                    onClick: cancelCreating,
+                  }, t('cancel'))
+                : h('button', {
+                    type: 'button',
+                    style: buttonStyle('buttonDanger', busyAny),
+                    disabled: busyAny,
+                    onClick: deleteSelected,
+                  }, busy === 'delete' ? t('deleting') : t('deleteTarget')),
+              h('div', { style: styles.row },
+                h('button', {
+                  type: 'submit',
+                  style: buttonStyle('button', busyAny),
+                  disabled: busyAny,
+                }, busy === 'save' || busy === 'saveStart' ? t('saving') : t('save')),
+                h('button', {
+                  type: 'button',
+                  style: buttonStyle('buttonPrimary', busyAny),
+                  disabled: busyAny,
+                  onClick: () => save(true),
+                }, busy === 'saveStart' || busy === 'start' ? t('starting') : t('saveAndStart'))))))
+        : null;
+
+      const sessionCard = status && !creating
+        ? h('section', { style: styles.card },
+            h('div', { style: styles.cardHead },
+              h('h3', { style: styles.cardTitle }, `${t('sessionTitle')} · ${selectedId}`),
+              h('div', { style: styles.row },
+                connected
+                  ? h('button', {
+                      type: 'button',
+                      style: buttonStyle('button', busyAny),
+                      disabled: busyAny,
+                      onClick: stopSession,
+                    }, busy === 'stop' ? t('stopping') : t('stop'))
+                  : h('button', {
+                      type: 'button',
+                      style: buttonStyle('buttonPrimary', busyAny || !status.configured || dirty),
+                      disabled: busyAny || !status.configured || dirty,
+                      onClick: startSession,
+                    }, busy === 'start' ? t('starting') : t('start')))),
+            h(Banner, {
+              kind: 'error',
+              text: sessionFeedback?.kind === 'error' ? sessionFeedback.text : localizeError(t, status.lastError || ''),
+            }),
+            h(Banner, {
+              kind: 'notice',
+              text: sessionFeedback?.kind === 'notice' ? sessionFeedback.text : '',
+            }),
+            h('pre', {
+              ref: outputRef,
+              'aria-label': t('outputLabel'),
+              style: styles.output,
+            }, status.output ? status.output : t('emptyOutput')),
+            h('div', { style: styles.sendRow },
+              h('input', {
+                ref: inputRef,
+                style: styles.sendInput,
+                value: input,
+                onChange: event => setInput(event.target.value),
+                onKeyDown: event => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    sendInput();
+                  }
+                },
+                placeholder: t('sendPlaceholder'),
+                disabled: !connected || busyAny,
+                'aria-label': t('sendPlaceholder'),
+              }),
+              h('button', {
+                type: 'button',
+                style: buttonStyle('button', busyAny || !connected),
+                disabled: busyAny || !connected || (input === '' && !enter),
+                onClick: sendInput,
+              }, busy === 'send' ? t('sending') : t('send')),
+              h('button', {
+                type: 'button',
+                style: buttonStyle('button', busyAny || !connected),
+                disabled: busyAny || !connected,
+                onClick: interrupt,
+              }, busy === 'interrupt' ? '…' : t('interrupt')),
+              h('label', { style: styles.checkboxLabel },
+                h('input', {
+                  type: 'checkbox',
+                  checked: enter,
+                  onChange: event => setEnter(event.target.checked),
+                  disabled: !connected || busyAny,
+                }),
+                t('enterLabel'))),
+            h('p', { style: { ...styles.hint, marginTop: 10 } }, t('outputNote')),
+            h('p', { style: { ...styles.hint, marginTop: 5 } }, t('sendHint')))
+        : null;
+
+      return h('div', { style: styles.root },
+        h('div', { style: styles.hero },
+          h('div', null,
+            h('h2', { style: styles.title }, t('title')),
+            h('p', { style: styles.subtitle }, t('subtitle'))),
+          h('div', { style: { ...styles.row, paddingTop: 4 } },
+            h('span', {
+              role: 'status',
+              style: { ...styles.badge, color: heroBadgeColor, borderColor: heroBadgeColor },
+            }, heroBadgeText),
+            h('button', {
+              type: 'button',
+              style: buttonStyle('button', busyAny),
+              disabled: busyAny,
+              onClick: () => load(false),
+            }, t('refresh')))),
+        h(Banner, { kind: 'error', text: error }),
+        h(Banner, { kind: 'notice', text: notice }),
+        roster,
+        configCard,
+        sessionCard);
+    }
+
+    return {
+      inject: ['slots', 'locale', 'connection'],
+      apply(ctx) {
+        ctx.effect(() => ctx.locale.register(NS, { en: EN, zh: ZH }), 'ssh-cli: locale');
+        ctx.effect(
+          () => ctx.slots.inject('settings.section', () => ctx.slots.register({
+            name: 'settings.section',
+            id: 'ssh-cli',
+            order: 46,
+            label: () => ctx.locale.bind(NS)('title'),
+          }, function SshCliPage() {
+            return h(ContextHolder.Provider, { value: ctx }, h(SshCliSection));
+          })),
+          'ssh-cli: settings page',
+        );
+      },
+    };
+  },
+});
