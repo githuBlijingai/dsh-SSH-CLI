@@ -7,6 +7,7 @@
 | 插件名称 | SSH 远端 CLI / SSH CLI |
 | npm 包名 | `@local/dsh-ssh-cli` |
 | 版本 | `1.1.0` |
+| 开源许可证 | Apache License 2.0（`LICENSE` / `NOTICE`） |
 | 适用 DSH | `^0.4.0-rc.1` |
 | 运行依赖 | `ssh2@^2.0.0`（随包附带 `node_modules`） |
 | 源码位置 | `D:\skill_creater\dsh-ssh-cli` |
@@ -33,6 +34,7 @@
 | `icon.svg` | 插件图标 |
 | `README.md` | 面向使用者的说明 |
 | `docs/MANUAL.zh-CN.md` | 本交付说明书 |
+| `LICENSE` / `NOTICE` | Apache License 2.0 许可证与项目声明 |
 | `test/` | 本地模拟 SSH 服务器与自动化测试 |
 | `node_modules/` | 锁定安装的 `ssh2` 及其依赖（发布 ZIP 内含；GitHub 源码仓库不提交） |
 

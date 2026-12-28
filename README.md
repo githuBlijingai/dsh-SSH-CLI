@@ -90,3 +90,7 @@ node test/integration.test.mjs
 ```
 
 测试使用临时端口和内存凭据，不连接真实主机。
+
+## 许可证
+
+本项目采用 [Apache License 2.0](LICENSE) 许可证。第三方依赖保留各自许可证，详见 `package-lock.json` 与依赖目录中的许可证文件。
