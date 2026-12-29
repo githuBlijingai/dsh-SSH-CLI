@@ -6,7 +6,7 @@
 |---|---|
 | 插件名称 | SSH 远端 CLI / SSH CLI |
 | npm 包名 | `dsh-ssh-cli` |
-| 版本 | `1.2.0` |
+| 版本 | `1.2.1` |
 | 开源许可证 | Apache License 2.0（`LICENSE` / `NOTICE`） |
 | 适用 DSH | `^0.4.0-rc.1` |
 | 运行依赖 | `ssh2@^2.0.0`（发布包附带 `node_modules`） |
@@ -17,6 +17,8 @@
 | Agent 工具 | `ssh_cli` |
 
 1.2.0 在 1.1.0 多目标版本上增加远端 tmux 持久任务：`stop` 只解除 SSH 连接，`start` 重新接回原任务，`terminate` 才结束远端任务。
+
+1.2.1 为文档与发布同步版本：将 README 安装方式改为 npm 优先并加入“一句提示词让 DSH 自动安装”，运行时行为与 1.2.0 相同。
 
 ## 2. 交付物清单
 
@@ -106,7 +108,7 @@ DSH 中断并重启后，重新调用 `start` 或 `send` 会接回原 tmux 任�
 
 ### 4.1 当前机器
 
-插件已安装并在当前 DSH profile 中启用（1.2.0）。要使用断线保活，远端主机必须能运行 tmux。
+插件已安装并在当前 DSH profile 中启用（1.2.1）。要使用断线保活，远端主机必须能运行 tmux。
 
 ### 4.2 推荐：一句提示词让 DSH 自动安装
 
@@ -132,7 +134,7 @@ npm 页面：<https://www.npmjs.com/package/dsh-ssh-cli>
 https://raw.githubusercontent.com/githuBlijingai/dsh-SSH-CLI/main/index.json
 ```
 
-索引使用 npm 源安装（`dsh-ssh-cli@1.2.0`）。
+索引使用 npm 源安装（`dsh-ssh-cli@1.2.1`）。
 
 ### 4.5 从 GitHub 源码安装（开发/手动）
 
@@ -239,11 +241,13 @@ node test/integration.test.mjs
 
 1.2.0 已完成 Host/Client 重载和设置页加载验证；完整持久任务的桌面 UI 手测因操作过程中用户接管窗口而中止，后续以模拟 tmux 的自动化测试覆盖持久任务 attach/detach/terminate 语义。**真实 Linux tmux 环境尚未在本机实机验证**，需要在目标主机部署时确认 tmux 已安装并执行一次断线接回验证。
 
+1.2.1 仅变更版本号与文档，已重新运行自动化测试。
+
 测试使用临时端口和内存凭据，不连接真实主机。
 
 ## 9. 打包与发布检查清单
 
-1. 确认 `package.json` 版本与 `package-lock.json` 一致（当前 `1.2.0`）。
+1. 确认 `package.json` 版本与 `package-lock.json` 一致（当前 `1.2.1`）。
 2. 运行自动化测试与 `node --check` 语法检查。
 3. 确认 `cordis.patch.yml` 初始配置为 `targets: []`。
 4. 确认 `package.json` 的 `files` 包含运行文件、locale、client、文档、LICENSE 和 NOTICE。

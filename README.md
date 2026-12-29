@@ -32,7 +32,7 @@ npm 页面：<https://www.npmjs.com/package/dsh-ssh-cli>
 https://raw.githubusercontent.com/githuBlijingai/dsh-SSH-CLI/main/index.json
 ```
 
-索引当前使用 npm 源安装（`dsh-ssh-cli@1.2.0`）。
+索引当前使用 npm 源安装（`dsh-ssh-cli@1.2.1`）。
 
 ### 使用发布 ZIP
 
