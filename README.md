@@ -8,6 +8,22 @@
 
 ## 安装
 
+### 推荐：一句提示词让 DSH 自动安装
+
+插件已发布到 npm（包名 `dsh-ssh-cli`）。在任意 DSH 对话里直接说：
+
+> 请从 npm 安装并启用 `dsh-ssh-cli` 插件。
+
+DSH 会用插件管理器自动下载、安装并启用，无需手动操作。
+
+### 命令行 npm 安装
+
+```powershell
+npm install dsh-ssh-cli
+```
+
+npm 页面：<https://www.npmjs.com/package/dsh-ssh-cli>
+
 ### 通过 DSH Discover 索引安装
 
 在 DSH 的 **Plugins → 实验性插件** 中开启 **Custom plugin indexes**，再到 **Discover → Add index source** 添加：
@@ -18,7 +34,11 @@ https://raw.githubusercontent.com/githuBlijingai/dsh-SSH-CLI/main/index.json
 
 索引当前使用 npm 源安装（`dsh-ssh-cli@1.2.0`）。
 
-### 从 GitHub 源码安装
+### 使用发布 ZIP
+
+解压发布包后，在 DSH 的 **Plugins** 中添加解压出的插件目录即可。交付 ZIP 已包含 `node_modules`（`ssh2`）；如果移动目录后依赖缺失，在插件目录执行 `npm install --omit=optional`。
+
+### 从 GitHub 源码安装（开发/手动）
 
 ```powershell
 git clone https://github.com/githuBlijingai/dsh-SSH-CLI.git
@@ -27,10 +47,6 @@ npm install --omit=optional
 ```
 
 然后在 DSH Desktop 中打开 **Plugins**，添加本地插件并指向该目录。源码仓库不提交 `node_modules`，首次安装需要执行上面的依赖安装命令。
-
-### 使用发布 ZIP
-
-解压发布包后，在 DSH 的 **Plugins** 中添加解压出的插件目录即可。交付 ZIP 已包含 `node_modules`（`ssh2`）；如果移动目录后依赖缺失，在插件目录执行 `npm install --omit=optional`。
 
 当前安装要求：
 

@@ -108,7 +108,23 @@ DSH 中断并重启后，重新调用 `start` 或 `send` 会接回原 tmux 任�
 
 插件已安装并在当前 DSH profile 中启用（1.2.0）。要使用断线保活，远端主机必须能运行 tmux。
 
-### 4.2 通过 DSH Discover 索引安装
+### 4.2 推荐：一句提示词让 DSH 自动安装
+
+插件已发布到 npm（包名 `dsh-ssh-cli`）。在任意 DSH 对话里直接说：
+
+> 请从 npm 安装并启用 `dsh-ssh-cli` 插件。
+
+DSH 会用插件管理器自动下载、安装并启用。
+
+### 4.3 命令行 npm 安装
+
+```powershell
+npm install dsh-ssh-cli
+```
+
+npm 页面：<https://www.npmjs.com/package/dsh-ssh-cli>
+
+### 4.4 通过 DSH Discover 索引安装
 
 在 **Plugins → 实验性插件** 开启 **Custom plugin indexes**，在 **Discover → Add index source** 添加：
 
@@ -116,9 +132,9 @@ DSH 中断并重启后，重新调用 `start` 或 `send` 会接回原 tmux 任�
 https://raw.githubusercontent.com/githuBlijingai/dsh-SSH-CLI/main/index.json
 ```
 
-索引使用 npm 源安装（`dsh-ssh-cli@1.2.0`）；也可直接通过包名 `npm install dsh-ssh-cli` 安装。
+索引使用 npm 源安装（`dsh-ssh-cli@1.2.0`）。
 
-### 4.3 从 GitHub 源码安装
+### 4.5 从 GitHub 源码安装（开发/手动）
 
 ```powershell
 git clone https://github.com/githuBlijingai/dsh-SSH-CLI.git
@@ -128,20 +144,20 @@ npm install --omit=optional
 
 然后在 DSH 的 **Plugins** 中添加该目录。GitHub 仓库不提交 `node_modules`。
 
-### 4.4 使用 ZIP 安装
+### 4.6 使用 ZIP 安装
 
 1. 解压 `dsh-ssh-cli.zip`，得到 `dsh-ssh-cli` 目录。
 2. 打开 DSH 的 **Plugins**，选择添加本地插件并指向解压后的目录。
 3. 在 **设置 → SSH 远端 CLI** 中添加目标。
 
-### 4.5 从 1.1.0 升级
+### 4.7 从 1.1.0 升级
 
 - 已有的目标配置继续保留。
 - 没有显式 `persistent` 字段的目标会被视为 `persistent: true`，即默认启用 tmux 断线保活。
 - 目标主机没有 tmux 时：在设置页关闭该目标的「断线保活」并保存，或安装 tmux。
 - 修改启动命令或关闭断线保活不会终止已经存在的 tmux 任务；需要先点击 **终止远端任务**。
 
-### 4.6 从 1.0.0 升级
+### 4.8 从 1.0.0 升级
 
 - 新版本继续支持旧版单目标字段：旧主机/启动命令以 `default` 目标出现。
 - 旧密码记录 `ssh-cli/password` 和主机密钥记录 `ssh-cli/host-key` 会被 `default` 目标兼容读取。
