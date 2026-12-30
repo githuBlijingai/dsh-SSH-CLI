@@ -1,10 +1,29 @@
-# SSH 远端 CLI（多目标 · 断线保活 · 集群调度）
+# SSH CLI · 并行 Agent 编排 + 集群调度（DSH 里的 Orca）
 
-在 DeepSeek Harness 里通过 SSH 编排多个远端第三方 CLI。每个目标都有独立的 SSH 主机、密码、启动命令、主机密钥指纹和任务会话；在此基础上，一个队列式集群调度器可以把一批单行命令按策略分配到不同目标上并发执行。
+<p align="center">
+  <a href="https://www.npmjs.com/package/dsh-ssh-cli"><img src="https://img.shields.io/npm/v/dsh-ssh-cli" alt="npm"></a>
+  <a href="https://www.npmjs.com/package/dsh-ssh-cli"><img src="https://img.shields.io/npm/l/dsh-ssh-cli" alt="license"></a>
+  <a href="https://github.com/githuBlijingai/dsh-SSH-CLI"><img src="https://img.shields.io/github/stars/githuBlijingai/dsh-SSH-CLI?style=social" alt="stars"></a>
+</p>
 
-从 1.2.0 开始，目标默认在远端 **tmux** 中运行：DSH 重启、插件重载、网络中断或点击断开只会解除 SSH 连接，不会杀掉远端任务；再次启动会重新接回原来的 tmux 会话并读回最近输出。只有“终止远端任务”才会结束它。1.3.0 增加了 **`ssh_cluster` 集群调度**：提交命令、排队、按策略分配、独立 tmux 作业会话、增量读取、超时/重试/取消/清理。
+在 DeepSeek Harness 里**并行运行和编排 Claude Code、Codex、Gemini、Cursor 等任意 CLI**。一个插件，三件事：
 
-完整交付说明、安全边界、测试记录和打包检查清单见 [交付说明书](docs/MANUAL.zh-CN.md)。
+- **多目标 SSH 会话**：每个目标独立的主机、密码、启动命令、主机密钥指纹和会话。
+- **tmux 断线保活**：DSH 重启、插件重载、断网或点击断开都只解除 SSH 连接，远端任务继续跑，再次启动即接回。
+- **队列式集群调度**：把一批命令按 `least-busy` / `round-robin` / `random` 策略分配到多台机器，支持并发上限、优先级、超时、自动重试、取消与清理。
+
+它是 [Orca](https://orca.dev/) 这类并行 Agent 编排器的 **DSH 原生替代品**——不用另装桌面应用，直接在 DeepSeek Harness 里由 DSH bot 驱动，可 SSH 到任意远端主机，且跨重启自动保活。
+
+## 为什么它能替代 Orca 这类编排器
+
+- **活在 DSH 里**：不是另一个独立应用。DSH bot 通过 `ssh_cli` / `ssh_cluster` 工具直接驱动，天然和你的 Agent 工作流融为一体。
+- **跑在任意机器上**：每个目标是独立的 SSH 端点，而不只是本地 git worktree。远程主机、多台服务器、多账号并行。
+- **真正的断线保活**：任务跑在远端 `tmux` 里，重启 DSH 或断开网络都不丢任务，重新启动即接回并恢复输出。
+- **任务级调度与进程管理**：队列、策略分配、并发上限、优先级、超时、失败重试、取消、退出码，全套生命周期。
+- **按目标隔离凭据与安全**：独立密码记录 + 首次信任固定（TOFU）的 SSH 主机密钥指纹。
+- **一个 npm 包即装即用**：`npm install dsh-ssh-cli`，或一句提示词让 DSH 自动装好。
+
+> 从 1.2.0 起目标默认在远端 tmux 中运行；1.3.0 增加 `ssh_cluster` 集群调度。完整交付说明、安全边界、测试记录和打包检查清单见 [交付说明书](docs/MANUAL.zh-CN.md)。
 
 ## 安装
 
