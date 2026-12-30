@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import ssh2 from 'ssh2';
-import { NO_TMUX_MARKER } from '../lib/tmux.js';
+import { JOB_MISSING_MARKER, NO_TMUX_MARKER } from '../lib/tmux.js';
 
 const { Server, utils } = ssh2;
 
@@ -155,6 +155,103 @@ class FakeCliEngine {
   }
 }
 
+/** Simulated detached tmux job. It keeps running when an SSH stream detaches. */
+class FakeJobEngine {
+  constructor({ command, onExit = () => {} }) {
+    this.command = command;
+    this.onExit = onExit;
+    this.closed = false;
+    this.exitCode = null;
+    this.log = '';
+    this.attached = null;
+    this.timers = new Set();
+    this.started = false;
+  }
+
+  attach(stream) {
+    this.attached = stream;
+    stream.on('data', () => {});
+    stream.on('close', () => {
+      if (this.attached === stream) this.attached = null;
+    });
+    stream.on('error', () => {});
+  }
+
+  write(text) {
+    if (this.closed) return;
+    this.log = (this.log + text).slice(-1024 * 1024);
+    if (this.attached) {
+      try {
+        this.attached.write(text);
+      } catch {}
+    }
+  }
+
+  later(ms, callback) {
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      if (!this.closed) callback();
+    }, ms);
+    this.timers.add(timer);
+  }
+
+  start() {
+    if (this.started || this.closed) return;
+    this.started = true;
+    const command = this.command.trim();
+    if (command.startsWith('slow')) {
+      const duration = Number(command.split(/\s+/)[1]) || 700;
+      this.write('job-start\r\n');
+      this.later(Math.floor(duration / 2), () => this.write('job-middle\r\n'));
+      this.later(duration, () => this.write('job-end\r\n'));
+      this.later(duration + 60, () => this.finish(0));
+      return;
+    }
+    if (command.startsWith('hold')) {
+      this.write('job-holding\r\n');
+      return;
+    }
+    if (command.startsWith('fail')) {
+      const detail = command.slice(4).trim();
+      this.write(`${detail || 'job-failing'}\r\n`);
+      this.later(100, () => this.finish(2));
+      return;
+    }
+    if (command.startsWith('echo ')) {
+      this.write(`${command.slice(5)}\r\n`);
+      this.later(80, () => this.finish(0));
+      return;
+    }
+    this.write(`job-echo: ${command}\r\n`);
+    this.later(80, () => this.finish(0));
+  }
+
+  finish(code) {
+    if (this.closed) return;
+    this.closed = true;
+    this.exitCode = code;
+    this.clearTimers();
+    this.onExit(this);
+    const stream = this.attached;
+    this.attached = null;
+    if (stream) {
+      try {
+        stream.exit(code);
+        stream.end();
+      } catch {}
+    }
+  }
+
+  terminate() {
+    this.finish(143);
+  }
+
+  clearTimers() {
+    for (const timer of this.timers) clearTimeout(timer);
+    this.timers.clear();
+  }
+}
+
 /** A tiny password-authenticated SSH server with a deterministic fake vendor CLI. */
 export class FakeSshServer {
   constructor({ username = 'tester', password = 'test-secret', tmuxAvailable = true } = {}) {
@@ -164,6 +261,8 @@ export class FakeSshServer {
     this.hostKey = utils.generateKeyPairSync('ed25519').private;
     this.clients = new Set();
     this.persistentSessions = new Map();
+    this.jobSessions = new Map();
+    this.jobHistory = new Map();
     this.server = new Server({ hostKeys: [this.hostKey] }, client => this._handle(client));
     this.port = 0;
   }
@@ -245,6 +344,87 @@ export class FakeSshServer {
       stream.end();
       return;
     }
+    const jobAttach = command.match(/^# __DSH_SSH_CLI_JOB__:([a-z0-9-]+)/m);
+    if (jobAttach) {
+      const key = jobAttach[1];
+      if (!this.tmuxAvailable) {
+        stream.write(`\n${NO_TMUX_MARKER}\n`);
+        stream.exit(127);
+        stream.end();
+        return;
+      }
+      const commandMatch = command.match(/^# __DSH_SSH_CLI_JOB_CMD__:([A-Za-z0-9+/=]+)/m);
+      const jobCommand = commandMatch ? Buffer.from(commandMatch[1], 'base64').toString('utf8') : '';
+      let engine = this.jobSessions.get(key);
+      if (engine && !engine.closed) {
+        stream.write('\n');
+        stream.write(engine.log.slice(-65536));
+        stream.write('\n');
+        engine.attach(stream);
+      } else {
+        engine = new FakeJobEngine({
+          command: jobCommand,
+          onExit: current => {
+            this.jobHistory.set(key, { log: current.log, exitCode: current.exitCode });
+            if (this.jobSessions.get(key) === current) this.jobSessions.delete(key);
+          },
+        });
+        this.jobSessions.set(key, engine);
+        engine.attach(stream);
+        engine.start();
+      }
+      return;
+    }
+    const jobReattach = command.match(/^# __DSH_SSH_CLI_JOB_REATTACH__:([a-z0-9-]+)/m);
+    if (jobReattach) {
+      const key = jobReattach[1];
+      if (!this.tmuxAvailable) {
+        stream.write(`\n${NO_TMUX_MARKER}\n`);
+        stream.exit(127);
+        stream.end();
+        return;
+      }
+      const engine = this.jobSessions.get(key);
+      if (!engine || engine.closed) {
+        stream.write(`\n${JOB_MISSING_MARKER}\n`);
+        stream.exit(3);
+        stream.end();
+        return;
+      }
+      stream.write('\n');
+      stream.write(engine.log.slice(-65536));
+      stream.write('\n');
+      engine.attach(stream);
+      return;
+    }
+    const jobTerminate = command.match(/^# __DSH_SSH_CLI_JOB_TERMINATE__:([a-z0-9-]+)/m);
+    if (jobTerminate) {
+      const engine = this.jobSessions.get(jobTerminate[1]);
+      if (engine) engine.terminate();
+      stream.exit(0);
+      stream.end();
+      return;
+    }
+    const jobExit = command.match(/^# __DSH_SSH_CLI_JOB_EXIT__:([a-z0-9-]+)/m);
+    if (jobExit) {
+      const key = jobExit[1];
+      const history = this.jobHistory.get(key);
+      if (history && Number.isInteger(history.exitCode)) stream.write(String(history.exitCode));
+      stream.exit(0);
+      stream.end();
+      return;
+    }
+    const jobLog = command.match(/^# __DSH_SSH_CLI_JOB_LOG__:([a-z0-9-]+)/m);
+    if (jobLog) {
+      const key = jobLog[1];
+      const engine = this.jobSessions.get(key);
+      const history = this.jobHistory.get(key);
+      const log = engine?.log ?? history?.log ?? '';
+      stream.write(log.slice(-65536));
+      stream.exit(0);
+      stream.end();
+      return;
+    }
     stream.exit(0);
     stream.end();
   }
@@ -264,6 +444,8 @@ export class FakeSshServer {
   async close() {
     for (const engine of this.persistentSessions.values()) engine.terminate();
     this.persistentSessions.clear();
+    for (const engine of this.jobSessions.values()) engine.terminate();
+    this.jobSessions.clear();
     for (const client of this.clients) client.end();
     await new Promise(resolve => this.server.close(() => resolve()));
   }

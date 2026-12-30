@@ -72,7 +72,58 @@ window.__ModuleLoader__.load({
       enterLabel: 'Append Enter',
       interrupt: 'Ctrl+C',
       sendHint: 'The DSH bot drives every target through the ssh_cli tool.',
+      maxConcurrencyLabel: 'Max concurrent jobs',
+      maxConcurrencyHint: 'How many scheduled jobs this worker may run at once (1–16). Defaults to 1.',
+      clusterTitle: 'Cluster scheduler',
+      clusterSubtitle: 'Queue batch commands across targets, follow incremental output, and control job lifecycle.',
+      clusterNoWorkers: 'No workers configured. Add an SSH target first.',
+      jobFormTitle: 'Submit a job',
+      jobCommandLabel: 'Command',
+      jobCommandPlaceholder: 'One-line shell command, e.g. echo hello. Leave blank to use the target launch command.',
+      jobTargetLabel: 'Worker',
+      jobAutoTarget: 'Auto (by policy)',
+      jobPolicyLabel: 'Scheduling policy',
+      jobPolicyLeastBusy: 'Least busy',
+      jobPolicyRoundRobin: 'Round robin',
+      jobPolicyRandom: 'Random',
+      jobPriorityLabel: 'Priority',
+      jobTimeoutLabel: 'Timeout (s)',
+      jobRetriesLabel: 'Retries',
+      jobSubmit: 'Submit job',
+      jobSubmitting: 'Submitting…',
+      jobListTitle: 'Jobs',
+      jobNoJobs: 'No jobs yet. Submit a command to schedule one.',
+      jobStateQueued: 'Queued',
+      jobStateStarting: 'Starting',
+      jobStateRunning: 'Running',
+      jobStateSucceeded: 'Succeeded',
+      jobStateFailed: 'Failed',
+      jobStateTimedOut: 'Timed out',
+      jobStateCanceled: 'Canceled',
+      jobCancel: 'Cancel job',
+      jobCanceling: 'Canceling…',
+      jobRetry: 'Retry',
+      jobRetrying: 'Retrying…',
+      jobCleanup: 'Clear finished',
+      jobOutputLabel: 'Job output',
+      jobEmptyOutput: 'No output yet.',
+      jobAttempts: 'Attempts',
+      jobExitCode: 'Exit code',
+      jobSelectHint: 'Select a job to view its output and actions.',
+      jobCancelConfirm: 'Cancel job "{id}"? A running remote tmux session will be terminated.',
+      jobSubmitted: 'Job submitted.',
+      jobCanceledNotice: 'Job canceled.',
+      jobRetriedNotice: 'Job requeued.',
+      jobCleanedNotice: 'Finished jobs cleared.',
+      jobDetailTitle: 'Job detail',
+      jobPolicyHint: 'Auto jobs are assigned by the chosen policy and each worker’s concurrency limit. Every attempt runs in its own remote tmux session.',
+      jobCreated: 'Created',
+      jobStarted: 'Started',
+      jobFinished: 'Finished',
       genericError: 'Operation failed.',
+      errMaxConcurrency: 'Max concurrent jobs must be an integer from 1 to 16.',
+      errJobNotFound: 'The job was not found. Refresh the list and try again.',
+      errJobRetryTerminal: 'Only a finished job can be retried.',
       errTargetId: 'Target ID must start with a lowercase letter and contain only lowercase letters, digits, and hyphens (max 32 characters).',
       errTargetNotFound: 'The target was not found. Refresh the list and try again.',
       errTargetMulti: 'Multiple targets are configured. Specify a target ID.',
@@ -166,6 +217,57 @@ window.__ModuleLoader__.load({
       enterLabel: '追加回车',
       interrupt: 'Ctrl+C',
       sendHint: 'DSH bot 通过 ssh_cli 工具驱动每个目标。',
+      maxConcurrencyLabel: '并发任务上限',
+      maxConcurrencyHint: '该目标同时最多运行多少个调度任务（1–16），默认 1。',
+      clusterTitle: '集群调度',
+      clusterSubtitle: '在多个目标之间排队执行批量命令，增量查看输出并管理任务生命周期。',
+      clusterNoWorkers: '还没有目标。请先添加一个 SSH 目标。',
+      jobFormTitle: '提交任务',
+      jobCommandLabel: '命令',
+      jobCommandPlaceholder: '单行 shell 命令，例如 echo hello；留空则使用目标启动命令。',
+      jobTargetLabel: '工作目标',
+      jobAutoTarget: '自动（按策略）',
+      jobPolicyLabel: '调度策略',
+      jobPolicyLeastBusy: '最少负载',
+      jobPolicyRoundRobin: '轮询',
+      jobPolicyRandom: '随机',
+      jobPriorityLabel: '优先级',
+      jobTimeoutLabel: '超时（秒）',
+      jobRetriesLabel: '重试次数',
+      jobSubmit: '提交任务',
+      jobSubmitting: '提交中…',
+      jobListTitle: '任务列表',
+      jobNoJobs: '暂无任务。提交一条命令即可开始调度。',
+      jobStateQueued: '排队中',
+      jobStateStarting: '启动中',
+      jobStateRunning: '运行中',
+      jobStateSucceeded: '成功',
+      jobStateFailed: '失败',
+      jobStateTimedOut: '已超时',
+      jobStateCanceled: '已取消',
+      jobCancel: '取消任务',
+      jobCanceling: '取消中…',
+      jobRetry: '重试',
+      jobRetrying: '重试中…',
+      jobCleanup: '清理已完成',
+      jobOutputLabel: '任务输出',
+      jobEmptyOutput: '暂无输出。',
+      jobAttempts: '尝试次数',
+      jobExitCode: '退出码',
+      jobSelectHint: '选择一个任务查看输出和操作。',
+      jobCancelConfirm: '要取消任务「{id}」吗？运行中的远端 tmux 会话会被终止。',
+      jobSubmitted: '任务已提交。',
+      jobCanceledNotice: '任务已取消。',
+      jobRetriedNotice: '任务已重新排队。',
+      jobCleanedNotice: '已清理已完成任务。',
+      jobDetailTitle: '任务详情',
+      jobPolicyHint: '自动任务按所选策略和各目标的并发上限分配；每次尝试都在独立的远端 tmux 会话中运行。',
+      jobCreated: '创建时间',
+      jobStarted: '开始时间',
+      jobFinished: '结束时间',
+      errMaxConcurrency: '并发任务上限必须是 1 到 16 之间的整数。',
+      errJobNotFound: '未找到该任务，请刷新列表后重试。',
+      errJobRetryTerminal: '只能重试已结束的任务。',
       genericError: '操作失败。',
       errTargetId: '目标标识必须以小写字母开头，只能包含小写字母、数字和连字符，最长 32 个字符。',
       errTargetNotFound: '未找到该目标，请刷新列表后重试。',
@@ -356,6 +458,9 @@ window.__ModuleLoader__.load({
     const ERROR_PATTERNS = [
       [/目标 ID 必须以/, 'errTargetId'],
       [/未找到目标/, 'errTargetNotFound'],
+      [/未找到任务/, 'errJobNotFound'],
+      [/只能重试已结束的任务/, 'errJobRetryTerminal'],
+      [/并发上限必须/, 'errMaxConcurrency'],
       [/配置了多个目标，请指定 target/, 'errTargetMulti'],
       [/目标数量已达上限/, 'errTargetLimit'],
       [/尚未配置 SSH 远端目标/, 'errNoTargets'],
@@ -413,7 +518,7 @@ window.__ModuleLoader__.load({
     }
 
     const ContextHolder = React.createContext(null);
-    const BLANK_DRAFT = Object.freeze({ id: '', host: '', port: '22', username: 'root', launchCommand: '', persistent: true });
+    const BLANK_DRAFT = Object.freeze({ id: '', host: '', port: '22', username: 'root', launchCommand: '', persistent: true, maxConcurrency: '1' });
 
     function SshCliSection() {
       const ctx = React.useContext(ContextHolder);
@@ -428,6 +533,7 @@ window.__ModuleLoader__.load({
       const [password, setPassword] = React.useState('');
       const [launchCommand, setLaunchCommand] = React.useState('');
       const [persistent, setPersistent] = React.useState(true);
+      const [maxConcurrency, setMaxConcurrency] = React.useState('1');
       const [baseline, setBaseline] = React.useState(null);
       const [input, setInput] = React.useState('');
       const [enter, setEnter] = React.useState(true);
@@ -448,6 +554,7 @@ window.__ModuleLoader__.load({
         || username.trim() !== baseline.username
         || launchCommand.trim() !== baseline.launchCommand
         || persistent !== baseline.persistent
+        || (maxConcurrency.trim() === '' ? '1' : maxConcurrency.trim()) !== String(baseline.maxConcurrency)
         || password !== ''
       );
 
@@ -482,6 +589,7 @@ window.__ModuleLoader__.load({
           username: target?.username || 'root',
           launchCommand: target?.launchCommand || '',
           persistent: target?.persistent !== false,
+          maxConcurrency: String(target?.maxConcurrency || 1),
         };
       }
 
@@ -492,6 +600,7 @@ window.__ModuleLoader__.load({
         setUsername(draft.username);
         setLaunchCommand(draft.launchCommand);
         setPersistent(draft.persistent);
+        setMaxConcurrency(draft.maxConcurrency);
         setPassword('');
         setBaseline({ ...draft });
         setSessionFeedback(null);
@@ -615,7 +724,10 @@ window.__ModuleLoader__.load({
           let saveFailure = null;
           try {
             await rpcCall(ctx, 'save', {
-              request: { id: targetId, host, port, username, password, launchCommand, persistent },
+              request: {
+                id: targetId, host, port, username, password, launchCommand, persistent,
+                maxConcurrency: maxConcurrency.trim() === '' ? 1 : Number(maxConcurrency),
+              },
             });
           } catch (saveError) {
             if (!transient(String(saveError.message || ''))) throw saveError;
@@ -902,7 +1014,20 @@ window.__ModuleLoader__.load({
                   onChange: event => setPassword(event.target.value),
                   placeholder: status?.hasPassword ? t('passwordSavedPlaceholder') : t('passwordPlaceholder'),
                   autoComplete: 'new-password',
-                }))),
+                })),
+              h(Field, { label: t('maxConcurrencyLabel'), flex: '0 0 170px' },
+                h('input', {
+                  style: styles.input,
+                  type: 'number',
+                  min: 1,
+                  max: 16,
+                  step: 1,
+                  value: maxConcurrency,
+                  onChange: event => setMaxConcurrency(event.target.value),
+                  inputMode: 'numeric',
+                  autoComplete: 'off',
+                }),
+                h('span', { style: styles.fieldHint }, t('maxConcurrencyHint')))),
             h('div', { style: { ...styles.grid, marginTop: 10 } },
               h(Field, { label: t('launchLabel'), flex: '1 1 100%' },
                 h('input', {
@@ -1072,7 +1197,360 @@ window.__ModuleLoader__.load({
         h(Banner, { kind: 'notice', text: notice }),
         roster,
         configCard,
-        sessionCard);
+        sessionCard,
+        h(ClusterPanel));
+    }
+
+    const TERMINAL_JOB_STATES = new Set(['succeeded', 'failed', 'timed_out', 'canceled']);
+    const JOB_STATE_KEYS = {
+      queued: 'jobStateQueued',
+      starting: 'jobStateStarting',
+      running: 'jobStateRunning',
+      succeeded: 'jobStateSucceeded',
+      failed: 'jobStateFailed',
+      timed_out: 'jobStateTimedOut',
+      canceled: 'jobStateCanceled',
+    };
+
+    function jobStateColor(state) {
+      if (state === 'succeeded') return C.success;
+      if (state === 'failed' || state === 'timed_out') return C.error;
+      if (state === 'running' || state === 'starting') return C.brand;
+      if (state === 'canceled') return C.muted;
+      return C.idle;
+    }
+
+    function ClusterPanel() {
+      const ctx = React.useContext(ContextHolder);
+      const t = useTranslate(ctx);
+      const [overview, setOverview] = React.useState(null);
+      const [jobs, setJobs] = React.useState([]);
+      const [selectedJobId, setSelectedJobId] = React.useState(null);
+      const [jobSnapshot, setJobSnapshot] = React.useState(null);
+      const [command, setCommand] = React.useState('');
+      const [target, setTarget] = React.useState('');
+      const [policy, setPolicy] = React.useState('least-busy');
+      const [priority, setPriority] = React.useState('0');
+      const [timeoutSec, setTimeoutSec] = React.useState('0');
+      const [retries, setRetries] = React.useState('0');
+      const [busy, setBusy] = React.useState('');
+      const [error, setError] = React.useState('');
+      const [notice, setNotice] = React.useState('');
+      const busyRef = React.useRef('');
+
+      const setBusyState = React.useCallback(value => {
+        busyRef.current = value;
+        setBusy(value);
+      }, []);
+
+      const load = React.useCallback(async (silent = false) => {
+        try {
+          const [status, listing] = await Promise.all([
+            rpcCall(ctx, 'clusterStatus'),
+            rpcCall(ctx, 'listJobs', { request: { limit: 50 } }),
+          ]);
+          if (silent && busyRef.current !== '') return;
+          setOverview(status);
+          setJobs(listing.jobs || []);
+          if (!silent) setError('');
+        } catch (loadError) {
+          if (!silent) setError(localizeError(t, loadError.message || t('genericError')));
+        }
+      }, [ctx, t]);
+
+      const loadSnapshot = React.useCallback(async id => {
+        if (!id) {
+          setJobSnapshot(null);
+          return;
+        }
+        try {
+          const snapshot = await rpcCall(ctx, 'jobSnapshot', { request: { job: id } });
+          setJobSnapshot(snapshot);
+        } catch (snapshotError) {
+          setJobSnapshot(null);
+          setError(localizeError(t, snapshotError.message || t('genericError')));
+        }
+      }, [ctx, t]);
+
+      React.useEffect(() => {
+        load(false);
+        const timer = setInterval(() => {
+          if (document.visibilityState !== 'hidden' && busyRef.current === '') load(true);
+        }, 1500);
+        return () => clearInterval(timer);
+      }, [load]);
+
+      React.useEffect(() => {
+        if (!selectedJobId) {
+          setJobSnapshot(null);
+          return undefined;
+        }
+        loadSnapshot(selectedJobId);
+        const timer = setInterval(() => {
+          if (document.visibilityState !== 'hidden' && busyRef.current === '') loadSnapshot(selectedJobId);
+        }, 1500);
+        return () => clearInterval(timer);
+      }, [selectedJobId, loadSnapshot]);
+
+      async function submitJob() {
+        if (busyRef.current) return;
+        setBusyState('submit');
+        setError('');
+        setNotice('');
+        try {
+          const request = {
+            policy,
+            priority: Number(priority) || 0,
+            timeout_sec: Number(timeoutSec) || 0,
+            retries: Number(retries) || 0,
+          };
+          if (command.trim() !== '') request.command = command;
+          if (target !== '') request.target = target;
+          const result = await rpcCall(ctx, 'submitJob', { request });
+          setNotice(t('jobSubmitted'));
+          setCommand('');
+          setSelectedJobId(result.id);
+          await load(false);
+          await loadSnapshot(result.id);
+        } catch (submitError) {
+          setError(localizeError(t, submitError.message || t('genericError')));
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      async function cancelSelected() {
+        const job = jobSnapshot;
+        if (!job || busyRef.current) return;
+        if (typeof window.confirm === 'function'
+          && !window.confirm(t('jobCancelConfirm').replace('{id}', job.id))) return;
+        setBusyState('cancel');
+        setError('');
+        setNotice('');
+        try {
+          await rpcCall(ctx, 'cancelJob', { request: { job: job.id } });
+          setNotice(t('jobCanceledNotice'));
+          await load(false);
+          await loadSnapshot(job.id);
+        } catch (cancelError) {
+          setError(localizeError(t, cancelError.message || t('genericError')));
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      async function retrySelected() {
+        const job = jobSnapshot;
+        if (!job || busyRef.current) return;
+        setBusyState('retry');
+        setError('');
+        setNotice('');
+        try {
+          await rpcCall(ctx, 'retryJob', { request: { job: job.id } });
+          setNotice(t('jobRetriedNotice'));
+          await load(false);
+          await loadSnapshot(job.id);
+        } catch (retryError) {
+          setError(localizeError(t, retryError.message || t('genericError')));
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      async function cleanupJobs() {
+        if (busyRef.current) return;
+        setBusyState('cleanup');
+        setError('');
+        setNotice('');
+        try {
+          await rpcCall(ctx, 'cleanupJobs');
+          setNotice(t('jobCleanedNotice'));
+          setSelectedJobId(null);
+          setJobSnapshot(null);
+          await load(false);
+        } catch (cleanupError) {
+          setError(localizeError(t, cleanupError.message || t('genericError')));
+        } finally {
+          setBusyState('');
+        }
+      }
+
+      const workers = overview?.targets || [];
+      const counts = overview?.counts || {};
+      const busyAny = busy !== '';
+      const buttonStyle = (base, isBusy, enabled = true) => ({
+        ...styles[base],
+        ...(isBusy || !enabled ? styles.disabled : {}),
+      });
+      const selectedJob = selectedJobId
+        ? jobSnapshot && jobSnapshot.id === selectedJobId
+          ? jobSnapshot
+          : jobs.find(job => job.id === selectedJobId) || null
+        : null;
+      const selectedTerminal = selectedJob ? TERMINAL_JOB_STATES.has(selectedJob.state) : false;
+      const runningTotal = (counts.running || 0) + (counts.starting || 0);
+      const summary = `${t('jobStateRunning')} ${runningTotal} · ${t('jobStateQueued')} ${counts.queued || 0} · ${t('jobStateSucceeded')} ${counts.succeeded || 0} · ${t('jobStateFailed')} ${(counts.failed || 0) + (counts.timed_out || 0)}`;
+
+      return h('section', { style: styles.card },
+        h('div', { style: styles.cardHead },
+          h('h3', { style: styles.cardTitle }, t('clusterTitle')),
+          h('span', { style: styles.targetMeta }, summary)),
+        h('p', { style: { ...styles.hint, marginBottom: 10 } }, t('clusterSubtitle')),
+        h(Banner, { kind: 'error', text: error }),
+        h(Banner, { kind: 'notice', text: notice }),
+        workers.length === 0
+          ? h('div', { style: styles.emptyState }, t('clusterNoWorkers'))
+          : h('div', { style: styles.targetList },
+              workers.map(worker => h('span', {
+                key: worker.id,
+                style: {
+                  ...styles.badge,
+                  color: worker.configured ? C.text : C.muted,
+                  borderColor: worker.configured ? C.borderStrong : C.border,
+                },
+                title: `${worker.host || ''} · ${t('jobAttempts')} / ${t('maxConcurrencyLabel')}`,
+              }, `${worker.id} · ${worker.running}/${worker.maxConcurrency}${worker.queued ? ` · ${worker.queued} ${t('jobStateQueued')}` : ''}`))),
+        h('div', { style: { marginTop: 14 } },
+          h('h4', { style: { margin: '0 0 8px', fontSize: 13, fontWeight: 600 } }, t('jobFormTitle')),
+          h('div', { style: styles.grid },
+            h(Field, { label: t('jobCommandLabel'), flex: '1 1 100%' },
+              h('input', {
+                style: styles.input,
+                value: command,
+                onChange: event => setCommand(event.target.value),
+                placeholder: t('jobCommandPlaceholder'),
+                autoComplete: 'off',
+                spellCheck: false,
+              }))),
+          h('div', { style: { ...styles.grid, marginTop: 10 } },
+            h(Field, { label: t('jobTargetLabel'), flex: '1 1 170px' },
+              h('select', {
+                style: styles.input,
+                value: target,
+                onChange: event => setTarget(event.target.value),
+              },
+              h('option', { value: '' }, t('jobAutoTarget')),
+              workers.map(worker => h('option', { key: worker.id, value: worker.id }, `${worker.id} (${worker.running}/${worker.maxConcurrency})`)))),
+            h(Field, { label: t('jobPolicyLabel'), flex: '1 1 160px' },
+              h('select', {
+                style: styles.input,
+                value: policy,
+                onChange: event => setPolicy(event.target.value),
+              },
+              h('option', { value: 'least-busy' }, t('jobPolicyLeastBusy')),
+              h('option', { value: 'round-robin' }, t('jobPolicyRoundRobin')),
+              h('option', { value: 'random' }, t('jobPolicyRandom')))),
+            h(Field, { label: t('jobPriorityLabel'), flex: '0 0 100px' },
+              h('input', {
+                style: styles.input,
+                type: 'number',
+                min: 0,
+                max: 9,
+                step: 1,
+                value: priority,
+                onChange: event => setPriority(event.target.value),
+                inputMode: 'numeric',
+              })),
+            h(Field, { label: t('jobTimeoutLabel'), flex: '0 0 110px' },
+              h('input', {
+                style: styles.input,
+                type: 'number',
+                min: 0,
+                max: 86400,
+                step: 1,
+                value: timeoutSec,
+                onChange: event => setTimeoutSec(event.target.value),
+                inputMode: 'numeric',
+              })),
+            h(Field, { label: t('jobRetriesLabel'), flex: '0 0 100px' },
+              h('input', {
+                style: styles.input,
+                type: 'number',
+                min: 0,
+                max: 5,
+                step: 1,
+                value: retries,
+                onChange: event => setRetries(event.target.value),
+                inputMode: 'numeric',
+              }))),
+          h('div', { style: { ...styles.row, marginTop: 12 } },
+            h('button', {
+              type: 'button',
+              style: buttonStyle('buttonPrimary', busyAny),
+              disabled: busyAny,
+              onClick: submitJob,
+            }, busy === 'submit' ? t('jobSubmitting') : t('jobSubmit')),
+            h('p', { style: { ...styles.hint, flex: '1 1 280px' } }, t('jobPolicyHint')))),
+        h('div', { style: { marginTop: 14 } },
+          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
+            h('h4', { style: { margin: 0, fontSize: 13, fontWeight: 600 } }, t('jobListTitle')),
+            h('button', {
+              type: 'button',
+              style: buttonStyle('button', busyAny),
+              disabled: busyAny,
+              onClick: cleanupJobs,
+            }, busy === 'cleanup' ? '…' : t('jobCleanup'))),
+          jobs.length === 0
+            ? h('p', { style: { ...styles.hint, marginTop: 8 } }, t('jobNoJobs'))
+            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 } },
+                jobs.map(job => {
+                  const active = job.id === selectedJobId;
+                  return h('button', {
+                    key: job.id,
+                    type: 'button',
+                    disabled: busyAny,
+                    onClick: () => {
+                      if (busyRef.current) return;
+                      setSelectedJobId(job.id);
+                    },
+                    style: {
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+                      background: active ? C.nested : C.base,
+                      border: `1px solid ${active ? C.brand : C.border}`,
+                      borderRadius: 8, padding: '7px 10px', cursor: 'pointer', color: C.text,
+                      fontSize: 12, textAlign: 'left', flexWrap: 'wrap',
+                    },
+                  },
+                  h('span', { style: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 } },
+                    h('span', { style: { ...styles.statusDot, background: jobStateColor(job.state) } }),
+                    h('code', { style: { ...styles.mono, color: C.text } }, job.id),
+                    h('span', { style: styles.targetMeta }, `${job.target || '—'} · ${t(JOB_STATE_KEYS[job.state] || 'jobStateQueued')}`)),
+                  h('span', { style: styles.targetMeta }, `${t('jobAttempts')} ${job.attempts}${job.exitCode !== null && job.exitCode !== undefined ? ` · ${t('jobExitCode')} ${job.exitCode}` : ''}`));
+                })),
+          selectedJob
+            ? h('div', { style: { marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` } },
+                h('div', { style: styles.cardHead },
+                  h('h4', { style: { margin: 0, fontSize: 13, fontWeight: 600 } }, `${t('jobDetailTitle')} · ${selectedJob.id}`),
+                  h('div', { style: styles.row },
+                    !selectedTerminal
+                      ? h('button', {
+                          type: 'button',
+                          style: buttonStyle('buttonDanger', busyAny),
+                          disabled: busyAny,
+                          onClick: cancelSelected,
+                        }, busy === 'cancel' ? t('jobCanceling') : t('jobCancel'))
+                      : null,
+                    selectedTerminal
+                      ? h('button', {
+                          type: 'button',
+                          style: buttonStyle('button', busyAny),
+                          disabled: busyAny,
+                          onClick: retrySelected,
+                        }, busy === 'retry' ? t('jobRetrying') : t('jobRetry'))
+                      : null)),
+                h('p', { style: { ...styles.hint, marginBottom: 8 } },
+                  `${t(JOB_STATE_KEYS[selectedJob.state] || 'jobStateQueued')} · ${selectedJob.target || '—'} · ${t('jobAttempts')} ${selectedJob.attempts}${selectedJob.exitCode !== null && selectedJob.exitCode !== undefined ? ` · ${t('jobExitCode')} ${selectedJob.exitCode}` : ''}`),
+                selectedJob.error ? h(Banner, { kind: 'error', text: localizeError(t, selectedJob.error) }) : null,
+                selectedJob.lastError && selectedJob.lastError !== selectedJob.error
+                  ? h('p', { style: { ...styles.hint, marginBottom: 8, color: C.warn } }, selectedJob.lastError)
+                  : null,
+                h('pre', {
+                  'aria-label': t('jobOutputLabel'),
+                  style: styles.output,
+                }, selectedJob.outputTail || t('jobEmptyOutput')))
+            : jobs.length > 0
+              ? h('p', { style: { ...styles.hint, marginTop: 10 } }, t('jobSelectHint'))
+              : null));
     }
 
     return {

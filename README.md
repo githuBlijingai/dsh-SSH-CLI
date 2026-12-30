@@ -1,8 +1,8 @@
-# SSH 远端 CLI（多目标 · 断线保活）
+# SSH 远端 CLI（多目标 · 断线保活 · 集群调度）
 
-在 DeepSeek Harness 里通过 SSH 编排多个远端第三方 CLI。每个目标都有独立的 SSH 主机、密码、启动命令、主机密钥指纹和任务会话。
+在 DeepSeek Harness 里通过 SSH 编排多个远端第三方 CLI。每个目标都有独立的 SSH 主机、密码、启动命令、主机密钥指纹和任务会话；在此基础上，一个队列式集群调度器可以把一批单行命令按策略分配到不同目标上并发执行。
 
-从 1.2.0 开始，目标默认在远端 **tmux** 中运行：DSH 重启、插件重载、网络中断或点击断开只会解除 SSH 连接，不会杀掉远端任务；再次启动会重新接回原来的 tmux 会话并读回最近输出。只有“终止远端任务”才会结束它。
+从 1.2.0 开始，目标默认在远端 **tmux** 中运行：DSH 重启、插件重载、网络中断或点击断开只会解除 SSH 连接，不会杀掉远端任务；再次启动会重新接回原来的 tmux 会话并读回最近输出。只有“终止远端任务”才会结束它。1.3.0 增加了 **`ssh_cluster` 集群调度**：提交命令、排队、按策略分配、独立 tmux 作业会话、增量读取、超时/重试/取消/清理。
 
 完整交付说明、安全边界、测试记录和打包检查清单见 [交付说明书](docs/MANUAL.zh-CN.md)。
 
@@ -32,7 +32,7 @@ npm 页面：<https://www.npmjs.com/package/dsh-ssh-cli>
 https://raw.githubusercontent.com/githuBlijingai/dsh-SSH-CLI/main/index.json
 ```
 
-索引当前使用 npm 源安装（`dsh-ssh-cli@1.2.1`）。
+索引当前使用 npm 源安装（`dsh-ssh-cli@1.3.0`）。
 
 ### 使用发布 ZIP
 
@@ -51,7 +51,7 @@ npm install --omit=optional
 当前安装要求：
 
 - DSH `^0.4.0-rc.1`。
-- 远端 Linux/Unix 主机需要安装 `tmux` 才能使用断线保活（例如 `apt install tmux` 或 `dnf install tmux`）。没有 tmux 时可在目标配置中关闭「断线保活」使用旧的临时会话模式。
+- 远端 Linux/Unix 主机需要安装 `tmux` 才能使用断线保活和集群调度（例如 `apt install tmux` 或 `dnf install tmux`）。没有 tmux 时可关闭「断线保活」使用旧的临时会话模式，但调度任务仍需要 tmux。
 
 ## 配置多个目标
 
@@ -61,6 +61,7 @@ npm install --omit=optional
    - SSH 主机、端口（默认 22）、用户名（默认 `root`）。
    - SSH 密码和启动命令。
    - **断线保活（使用远端 tmux）**：默认勾选；关闭后使用旧的临时 PTY 会话。
+   - **并发任务上限**：该目标同时最多运行的调度任务数（默认 1，范围 1–16）。
 3. 点击 **保存并启动**。保存后出现该目标的连接状态；在目标列表中切换即可查看和操作各自的输出。
 4. 重复以上步骤可添加更多目标，最多 24 个。
 
@@ -121,12 +122,49 @@ npm install --omit=optional
 
 DSH bot 可以先对多个目标并行 `send`，再分别 `read`。如果对话轮次中断，重新进入对话后说“接上 `codex` 目标之前的任务”即可；同一个 DSH 会话恢复时聊天上下文也保留。
 
+## 集群调度（ssh_cluster）
+
+### 概念
+
+- **目标即工作节点（worker）**。每个目标有一个并发上限 `maxConcurrency`（默认 1），表示它最多同时运行多少个调度任务。
+- **任务（job）**：一条单行 shell 命令。每个任务、每次尝试都在独立远端 tmux 会话 `dsh-ssh-cli-job-<job-id>-<attempt>` 中运行，输出写到 `~/.dsh-ssh-cli/jobs/<job-id>-<attempt>.log`，退出码写到同目录的 `.exit` 文件。
+- **调度策略**：`least-busy`（默认，最少负载）、`round-robin`（轮询）、`random`（随机）；也可用 `target` 把任务钉在某个目标上。任务支持 `priority`（0–9，越大越先）、`timeout_sec`（超时秒数）、`retries`（失败后自动重试次数）。
+- **状态**：`queued` → `starting` → `running` → `succeeded` / `failed` / `timed_out` / `canceled`。
+
+### 工具用法
+
+```json
+{ "action": "submit", "command": "make test", "policy": "least-busy", "priority": 1, "timeout_sec": 60, "retries": 1 }
+{ "action": "read", "job": "job-…", "wait_ms": 8000, "idle_ms": 800 }
+{ "action": "wait", "job": "job-…", "wait_ms": 30000 }
+{ "action": "list", "state": "failed" }
+{ "action": "cancel", "job": "job-…" }
+{ "action": "retry", "job": "job-…" }
+{ "action": "cleanup" }
+{ "action": "status" }
+```
+
+- `submit`：提交命令。`command` 留空则使用所选目标（或策略选中的目标）的启动命令；`target` 留空则由策略分配。提交后立即返回任务 ID，不阻塞。
+- `read`：增量读取该任务自上次工具读取以来的新输出；有独立读游标，多个读者互不抢占。
+- `wait`：阻塞到任务结束或 `wait_ms` 超时，随后返回新输出和终态。
+- `snapshot`：返回最新输出尾部与尝试历史，但不消耗游标（供设置页展示）。
+- `cancel` / `retry` / `cleanup`：取消运行中的任务、重新排队已结束的任务、清理已结束记录。
+- `status`：查看各目标容量、当前运行/排队数和策略。
+
+### 进程管理与断线恢复
+
+- 任务状态持久化在本机 `~/.dsh-ssh-cli/jobs.json`。DSH 重启后会自动重新接回仍在远端运行的任务；若任务在 DSH 停机期间已经结束，则从 `.exit` 和日志恢复退出码与输出。
+- SSH 连接中断不会判定任务失败：调度器会指数退避地重新接回同一个 tmux 会话。
+- `timeout_sec` 到期会终止该次尝试；`cancel` 会终止远端 tmux 会话；`retries` 用于失败后自动重试，新尝试使用新的会话与日志。
+
 ## 安全与限制
 
 - **密码不进配置、不回显。** 每个目标的密码保存在 DSH 凭据库的 `ssh-cli/<target>-password` 记录中，工具结果和页面只显示是否已保存。DSH 的本地凭据文件由当前操作系统用户保护，不是系统钥匙串；同一用户运行的 Agent 工具进程不是隔离边界。
 - **每个目标独立固定主机密钥（TOFU）。** 首次连接接受并保存该服务器主机密钥的 SHA-256 指纹；后续不一致时拒绝连接。
 - **所有可访问工具的 DSH bot 都能驱动这些目标。** 远端权限等于对应 SSH 用户的权限；请在受信任的 DSH 环境中使用。
 - **断线保活依赖 tmux。** 插件不安装 tmux，也不会在远端创建 systemd 服务；远端重启后不会自动重建任务。
+- **调度任务同样依赖 tmux。** 每个任务需要独立的 tmux 会话；目标即使关闭了「断线保活」，只要运行调度任务就需要 tmux。任务状态文件 `~/.dsh-ssh-cli/jobs.json` 位于本机，同一操作系统用户下的多个 DSH profile 会共享它。
+- **任务命令必须单行、最多 4096 字符。** 调度任务是非交互 shell 命令，不适合需要持续交互的 CLI；交互式 CLI 请使用 `ssh_cli` 的目标会话。
 - **远端日志不自动轮转。** 当前在每次新建 tmux 会话时清空 `~/.dsh-ssh-cli/<target-id>.log`，会话长时间运行期间文件会持续增长，需要自行管理磁盘空间。
 - **不等于完整终端模拟器。** 插件用 PTY + tmux 承载交互，输出会移除 ANSI 控制序列，不重放完整全屏 TUI 历史；tmux 历史回放打印的是当前可见屏幕/日志内容，适合行式 CLI 和提示符式 Agent CLI。
 - **仅支持密码认证**（含 keyboard-interactive 形式的密码提示）。不支持私钥、跳板机或 SSH Agent。
@@ -142,7 +180,9 @@ DSH bot 可以先对多个目标并行 `send`，再分别 `read`。如果对话�
 - 持久目标在 detach 后继续运行、重新 attach 时恢复中断期间输出、输入可继续；
 - `terminate` 终止任务后，下次启动得到全新的 tmux 会话；
 - 远端缺少 tmux 时给出明确错误；
-- 目标的保存、删除、凭据隔离和旧版单目标迁移。
+- 目标的保存、删除、凭据隔离和旧版单目标迁移；
+- 集群调度：策略分配、并发上限、排队与优先级、增量输出读取、退出码、自动重试、超时与取消；
+- 任务在 DSH 重启后的重新接回，以及 DSH 停机期间任务完成后的输出与退出码恢复。
 
 ```powershell
 cd dsh-ssh-cli

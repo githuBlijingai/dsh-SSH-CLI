@@ -1,4 +1,4 @@
-# SSH 远端 CLI（多目标 · 断线保活）交付说明书
+# SSH 远端 CLI（多目标 · 断线保活 · 集群调度）交付说明书
 
 ## 1. 交付信息
 
@@ -6,19 +6,21 @@
 |---|---|
 | 插件名称 | SSH 远端 CLI / SSH CLI |
 | npm 包名 | `dsh-ssh-cli` |
-| 版本 | `1.2.1` |
+| 版本 | `1.3.0` |
 | 开源许可证 | Apache License 2.0（`LICENSE` / `NOTICE`） |
 | 适用 DSH | `^0.4.0-rc.1` |
 | 运行依赖 | `ssh2@^2.0.0`（发布包附带 `node_modules`） |
-| 远端依赖 | `tmux`（仅断线保活模式需要） |
+| 远端依赖 | `tmux`（断线保活与调度任务需要） |
 | 源码位置 | `D:\skill_creater\dsh-ssh-cli` |
 | 安装包 | `D:\skill_creater\dsh-ssh-cli.zip` |
 | 设置入口 | **设置 → SSH 远端 CLI** |
-| Agent 工具 | `ssh_cli` |
+| Agent 工具 | `ssh_cli`、`ssh_cluster` |
 
 1.2.0 在 1.1.0 多目标版本上增加远端 tmux 持久任务：`stop` 只解除 SSH 连接，`start` 重新接回原任务，`terminate` 才结束远端任务。
 
 1.2.1 为文档与发布同步版本：将 README 安装方式改为 npm 优先并加入“一句提示词让 DSH 自动安装”，运行时行为与 1.2.0 相同。
+
+1.3.0 增加 **集群调度**：新增 `ssh_cluster` 工具和设置页的「集群调度」面板，提供队列、least-busy / round-robin / random 调度策略、每目标并发上限、优先级、超时、自动重试、取消/重试/清理，以及基于独立 tmux 会话的任务进程管理与增量输出读取；作业状态持久化并在 DSH 重启后重新接回。
 
 ## 2. 交付物清单
 
@@ -26,14 +28,16 @@
 |---|---|
 | `package.json` | 插件清单、DSH bundle/client 声明、依赖与版本 |
 | `cordis.patch.yml` | 向 DSH profile 插入插件行，初始 `targets: []` |
-| `index.js` | Host 插件入口，注册 `ssh_cli` 工具与设置页 RPC 服务 |
-| `lib/config.js` | 多目标配置结构、目标 ID 校验、`persistent` 默认值、旧版归一化 |
+| `index.js` | Host 插件入口，注册 `ssh_cli` / `ssh_cluster` 工具与设置页 RPC 服务 |
+| `lib/config.js` | 多目标配置结构、目标 ID 校验、`persistent`/`maxConcurrency` 默认值、旧版归一化 |
 | `lib/service.js` | `RemoteCliService` 多会话管理器、`TargetSession` 目标会话、terminate 远端命令 |
 | `lib/tmux.js` | tmux 会话名、PTY attach 脚本、日志恢复脚本、终止脚本 |
-| `lib/tools.js` | DSH bot 使用的 `ssh_cli` 工具定义 |
+| `lib/scheduler.js` | `JobScheduler`：作业队列、调度策略、进程管理、退出码、超时/取消/重试、持久化与重新接回 |
+| `lib/ssh-auth.js` | 共享的密码/主机密钥读取、指纹与 SSH 错误友好化 |
+| `lib/tools.js` | DSH bot 使用的 `ssh_cli` / `ssh_cluster` 工具定义 |
 | `lib/remote.js` | 设置页到 Host 的 DSH RPC 桥接 |
 | `lib/output.js` | 有界输出缓存、ANSI 清理、独立读游标 |
-| `client/client.js` | 设置页 React UI（目标列表、表单、持久开关、会话面板） |
+| `client/client.js` | 设置页 React UI（目标列表、表单、持久开关、并发上限、会话面板、集群调度面板） |
 | `locale/*.json` | 插件管理器展示的英文/中文元数据 |
 | `icon.svg` | 插件图标 |
 | `README.md` | 面向使用者的说明 |
@@ -47,7 +51,7 @@
 ### 3.1 多目标与设置页
 
 - 目标列表：显示全部目标及状态（未配置、未连接、连接中、已连接、连接错误），点击切换。
-- 添加目标：填写目标标识、SSH 主机、端口、用户名、SSH 密码、启动命令和「断线保活（使用远端 tmux）」（默认勾选）。
+- 添加目标：填写目标标识、SSH 主机、端口、用户名、SSH 密码、启动命令、「断线保活（使用远端 tmux）」（默认勾选）和「并发任务上限」（默认 1，范围 1–16）。
 - 保存：保存目标配置与密码；保存会重载插件并断开当前 SS​H 连接，持久任务留在远端继续运行。
 - 保存并启动：保存后建立该目标会话；持久目标存在 tmux 会话时直接接回。
 - 断开：仅解除 SSH 连接，不断开远端 tmux 任务。
@@ -104,11 +108,38 @@
 
 DSH 中断并重启后，重新调用 `start` 或 `send` 会接回原 tmux 任务；最近日志会作为恢复输出返回，但中断期间未进入日志之前的极旧输出可能不再完整可见。断线期间输出不会实时推送给模型，只会在重新接回/读取时从 TMUX 日志恢复。
 
+### 3.4 集群调度
+
+`ssh_cluster` 把每个目标当作一个工作节点，在一批单行 shell 命令之间做队列调度与进程管理。每个任务、每次尝试在独立的远端 tmux 会话 `dsh-ssh-cli-job-<job-id>-<attempt>` 中运行，输出与退出码分别写到 `~/.dsh-ssh-cli/jobs/<job-id>-<attempt>.log` 和 `.exit`。
+
+| action | 说明 |
+|---|---|
+| `status` | 查看各目标容量、当前运行/排队数、策略与状态文件 |
+| `submit` | 提交单行命令；`command` 留空用目标启动命令，`target` 留空按策略分配 |
+| `list` | 按状态/条数列出任务 |
+| `read` | 增量读取该任务自上次工具读取以来的新输出 |
+| `wait` | 阻塞到任务结束或 `wait_ms` 超时，随后返回新输出与终态 |
+| `snapshot` | 返回最新输出尾部和尝试历史，不消耗读游标（设置页使用） |
+| `cancel` | 取消排队/运行中的任务，终止远端 tmux 会话 |
+| `retry` | 重新排队一个已结束的任务（作为新的尝试） |
+| `cleanup` | 清理已结束的任务记录 |
+
+调度参数：
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `policy` | `least-busy` | `least-busy` / `round-robin` / `random` |
+| `priority` | `0` | 0–9，越大越先调度 |
+| `timeout_sec` | `0` | 单次尝试超时秒数；0 表示不限时 |
+| `retries` | `0` | 失败后自动重试次数（总尝试 = 1 + retries） |
+
+任务状态：`queued → starting → running → succeeded / failed / timed_out / canceled`。作业状态持久化在本机 `~/.dsh-ssh-cli/jobs.json`；DSH 重启后自动重新接回仍在运行的任务，若任务在停机期间已结束则从 `.exit` 与日志恢复退出码和输出。SSH 连接中断不判失败，会指数退避重新接回。
+
 ## 4. 安装与升级
 
 ### 4.1 当前机器
 
-插件已安装并在当前 DSH profile 中启用（1.2.1）。要使用断线保活，远端主机必须能运行 tmux。
+插件已安装并在当前 DSH profile 中启用（1.3.0）。要使用断线保活或集群调度，远端主机必须能运行 tmux。
 
 ### 4.2 推荐：一句提示词让 DSH 自动安装
 
@@ -134,7 +165,7 @@ npm 页面：<https://www.npmjs.com/package/dsh-ssh-cli>
 https://raw.githubusercontent.com/githuBlijingai/dsh-SSH-CLI/main/index.json
 ```
 
-索引使用 npm 源安装（`dsh-ssh-cli@1.2.1`）。
+索引使用 npm 源安装（`dsh-ssh-cli@1.3.0`）。
 
 ### 4.5 从 GitHub 源码安装（开发/手动）
 
@@ -177,6 +208,7 @@ targets:
     username: root
     launchCommand: codex
     persistent: true
+    maxConcurrency: 1
 ```
 
 每个目标独立保存凭据：
@@ -202,14 +234,16 @@ targets:
 ## 7. 已知限制与行为
 
 - 仅支持密码认证；不支持私钥、SSH Agent、跳板机。
-- 最多 24 个目标；每个目标同时只有一个 DSH 控制的 tmux 会话（会话名由目标标识固定）。
-- 一个目标只支持一个持久 tmux 会话；同一远端用户下多个 DSH 实例使用相同目标标识会附着到同一任务。
+- 最多 24 个目标。每个目标有一个交互式持久 tmux 会话（会话名由目标标识固定），同时可有最多 `maxConcurrency` 个调度任务会话（会话名由任务 ID 与尝试次数固定）。
+- 交互式目标会话一个目标只有一个；同一远端用户下多个 DSH 实例使用相同目标标识会附着到同一交互任务。调度任务则各自独立。
 - 保存/删除配置会重载插件并断开所有当前 SSH 连接；持久 tmux 任务继续运行。删除目标会尽力终止远端任务，主机不可达时可能残留。
 - 远端机器重启、tmux server 被杀、会话被手工结束都会使任务丢失。
 - 修改启动命令或关闭断线保活不会自动终止已运行的 tmux 任务；请先终止远端任务。
 - 输出日志 `~/.dsh-ssh-cli/<target-id>.log` 在新建 tmux 会话时清空，长时间运行期间不会自动轮转，可能持续增长。
 - 输出清理 ANSI 序列，但不是完整终端模拟器；attach 时会在附着前打印最近 64 KB 日志以恢复上下文。全屏 TUI 可能依赖其非交互模式。
 - `stop` 在持久目标上是 detach，不是终止；如需释放远端资源必须使用 `terminate` 或设置页的 **终止远端任务**。
+- 调度任务命令必须单行、最多 4096 字符；它是非交互 shell 命令，需要持续交互的 CLI 请使用 `ssh_cli` 目标会话。
+- 调度状态文件 `~/.dsh-ssh-cli/jobs.json` 在本机，同一操作系统用户下的多个 DSH profile 会共享；`cleanup` 只清理本机记录，不删除目标主机上的 `~/.dsh-ssh-cli/jobs/` 日志文件。
 
 ## 8. 验证记录
 
@@ -222,7 +256,7 @@ cd D:\skill_creater\dsh-ssh-cli
 node test/integration.test.mjs
 ```
 
-本地自动化测试结果：**8 项通过**。
+本地自动化测试结果：**14 项通过**。
 
 覆盖内容：
 
@@ -234,6 +268,8 @@ node test/integration.test.mjs
 6. 两个临时目标的独立密码、主机密钥、会话、输出、并行操作、认证失败隔离、主机密钥变化、删除清理。
 7. 持久 tmux 目标：detach 后远端任务继续运行，重新 attach 恢复中断期间的输出，输入可继续，terminate 后重新启动得到新任务。
 8. 远端缺少 tmux 时的明确错误。
+9. 集群调度：round-robin 策略、并发上限、排队与优先级、增量输出读取、退出码、自动重试、超时与取消。
+10. 任务在 DSH 重启后的重新接回，以及 DSH 停机期间任务完成后的输出与退出码恢复。
 
 ### 8.2 DSH Desktop 实机流程
 
@@ -243,11 +279,13 @@ node test/integration.test.mjs
 
 1.2.1 仅变更版本号与文档，已重新运行自动化测试。
 
+1.3.0 增加了集群调度器与设置页任务面板；自动化测试从 8 项扩展到 14 项。真实 Linux tmux 主机上的调度任务仍未实机验证，部署前建议先在目标主机确认 tmux 可用并跑一次断线接回。
+
 测试使用临时端口和内存凭据，不连接真实主机。
 
 ## 9. 打包与发布检查清单
 
-1. 确认 `package.json` 版本与 `package-lock.json` 一致（当前 `1.2.1`）。
+1. 确认 `package.json` 版本与 `package-lock.json` 一致（当前 `1.3.0`）。
 2. 运行自动化测试与 `node --check` 语法检查。
 3. 确认 `cordis.patch.yml` 初始配置为 `targets: []`。
 4. 确认 `package.json` 的 `files` 包含运行文件、locale、client、文档、LICENSE 和 NOTICE。
@@ -270,3 +308,7 @@ node test/integration.test.mjs
 | 断线期间输出没有出现在工具结果里 | 重新 `start`/`read`，插件会从最近 64 KB 日志恢复；未写入日志的更早输出可能不可见 |
 | 报主机密钥不一致 | 确认目标主机可信后，在对应目标设置中点击 **重置主机密钥**，再重新启动 |
 | ZIP 安装后找不到依赖 | 解压时保留 `node_modules`，或在插件目录执行 `npm install --omit=optional` |
+| 提交任务报没有可用目标 | 先在「设置 → SSH 远端 CLI」中配置目标并保存 SSH 密码；显式 `target` 时确认该目标已保存密码与启动命令 |
+| 任务一直排队 | 用 `ssh_cluster status` 查看各目标并发上限；全部满额时任务会等待，可提高目标 `maxConcurrency` 或取消不必要任务 |
+| 任务报远端未安装 tmux | 调度任务也需要 tmux；在目标主机安装 tmux 后重试，交互式断线保活可另用「断线保活」开关 |
+| DSH 重启后任务未结束 | 调度器会重新接回仍在运行的 tmux 任务；用 `ssh_cluster read/wait` 继续读取，或用 `cancel` 结束 |
